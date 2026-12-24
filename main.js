@@ -11,6 +11,7 @@ let seme = 11
 const R = () => { seme = (seme + 0x6D2B79F5) | 0; let t = Math.imul(seme ^ seme >>> 15, 1 | seme); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), es = x => { x = cl(x); return x * x * (3 - 2 * x) }, mix = THREE.MathUtils.lerp
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
+const iOS = /iP(hone|ad|od)/.test(navigator.platform) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) // iOS Safari: i render target MSAA fanno lampeggiare lo schermo
 
 const ren = new THREE.WebGLRenderer({ canvas: $('c'), powerPreference: 'high-performance' }) // se WebGL manca l'errore fa restare la cartolina statica
 ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.12
@@ -262,7 +263,7 @@ el.addEventListener('wheel', e => { e.preventDefault(); inerte = 0; zoom = cl(zo
 addEventListener('keydown', e => { if (e.target.tagName == 'BUTTON') return; if (e.key == 'Enter' || e.key == ' ') tau < 0 ? apri() : (scossa(1), nota(84)); if (e.key == 'ArrowLeft') vy = -1.5; if (e.key == 'ArrowRight') vy = 1.5; inerte = 0 })
 
 // ---------- resa ----------
-const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(ren, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1); comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass())
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: iOS ? 0 : 4 }), comp = new EffectComposer(ren, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1); comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass())
 let pr = Math.min(devicePixelRatio || 1, 2)
 function misura() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setPixelRatio(pr); ren.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const k = Math.tan(15 / 57.3); dist = Math.max(1.86 / (k * cam.aspect), 2.75 / k); sc.fog.near = dist + 1; sc.fog.far = dist + 11; for (const o of [bokeh, fi, dentro, fuori, fumo]) o.m.material.uniforms.px.value = h * pr / (2 * k) }
 addEventListener('resize', misura)
