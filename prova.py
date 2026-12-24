@@ -45,11 +45,20 @@ with sync_playwright() as p:
     assert t1["tav"] != t0["tav"], "il tocco sull'albero non cambia le luci"
     print(t1, pg.evaluate("({tri:prova.info.render.triangles,geo:prova.info.memory.geometries})"))
     n = 40; t = time.time(); avanti(pg, n / 30); pg.evaluate("document.getElementById('c').toDataURL().length"); print("ms/fotogramma", round((time.time() - t) / n * 1000, 1))
+    avanti(pg, 9); calma = pg.evaluate("prova.inVolo()"); scatta(pg, "7_calma")
+    pg.click("#scuoti"); avanti(pg, .4); mossa = pg.evaluate("prova.inVolo()"); scatta(pg, "8_scossa")
+    avanti(pg, 1); scatta(pg, "9_dopo1s"); avanti(pg, 6); posata = pg.evaluate("prova.inVolo()")
+    print("in volo: calma %.2f, scossa %.2f, dopo 7 s %.2f" % (calma, mossa, posata))
+    assert calma < .15 and mossa > .8 and posata < .2
     pg.close()
 
     pg = apri(1200, 630, 1)
     pg.evaluate("prova.accendi()"); avanti(pg, 17); pg.evaluate("prova.vista(-.1,.15,1)"); pg.wait_for_timeout(2300)
     pg.add_style_tag(content="#invito,button{display:none!important}"); scatta(pg, "6_largo")
+    URL += "beatrice/"
+    pg.close(); pg = apri(1200, 630, 1)
+    pg.evaluate("prova.accendi()"); avanti(pg, 17); pg.evaluate("prova.vista(-.1,.15,1)"); pg.wait_for_timeout(2300)
+    pg.add_style_tag(content="#invito,button{display:none!important}"); scatta(pg, "B_largo")
     b.close()
 print("ERRORI:", errori or "nessuno")
 sys.exit(bool(errori))
