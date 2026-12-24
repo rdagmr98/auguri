@@ -258,5 +258,5 @@ document.fonts.load('290px "Great Vibes"', 'Gianmarco').catch(() => { }).then(()
   window.prova = { passo, accendi, tocca, misura, vista: (y, p, z) => { yaw = y; pitch = p; zoom = z; inerte = 0; vy = 0 }, info: ren.info, stato: () => ({ tau, tav, agit, case: edifici.map(e => e.on), pr }) }
   if (navigator.webdriver) return
   let u = performance.now(), somma = 0, n = 0
-  requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; passo(cl(d / 1000, .001, .05))
+  requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; passo(cl(d / 1000, .001, .12))
     if (d < 200) { somma += d; if (++n == 45) { if (somma / n > 25 && pr > .8) { pr = Math.max(.8, pr * .82); misura() } somma = n = 0 } } }) })
