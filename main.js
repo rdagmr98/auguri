@@ -154,7 +154,7 @@ function targa() { const f = (fondo, testo, luce) => (g, w, h) => {
     g.strokeStyle = g.fillStyle = testo; g.lineWidth = 7; g.beginPath(); g.roundRect(24, 24, w - 48, h - 48, 26); g.stroke(); g.lineWidth = 2; g.beginPath(); g.roundRect(38, 38, w - 76, h - 76, 18); g.stroke()
     g.textAlign = 'center'; g.font = '320px "Great Vibes"'; g.fillText(document.body.dataset.nome, w / 2, 312); g.font = '62px Georgia,serif'; g.letterSpacing = '14px'; g.fillText('NATALE 2026', w / 2 + 7, 422)
     for (const x of [82, w - 82]) { g.beginPath(); g.arc(x, h / 2, 13, 0, TAU); g.fill() } }
-  targaM.map = tela(1760, 480, f('#d9a441', '#2a1503', 1)); targaM.bumpMap = tela(1760, 480, f('#fff', '#000', 0), false); targaM.bumpScale = 3; targaM.emissive.set('#ffffff'); targaM.emissiveMap = targaM.map; targaM.emissiveIntensity = .22; targaM.needsUpdate = true
+  cartoncino.map = biglietto(); targaM.map = tela(1760, 480, f('#d9a441', '#2a1503', 1)); targaM.bumpMap = tela(1760, 480, f('#fff', '#000', 0), false); targaM.bumpScale = 3; targaM.emissive.set('#ffffff'); targaM.emissiveMap = targaM.map; targaM.emissiveIntensity = .22; targaM.needsUpdate = true
   pezzo(palla, new THREE.CylinderGeometry(1.326, 1.326, .405, 64, 1, true, -.56, 1.12), targaM, 0, -1.525, 0) }
 { const w = legno('#3a2015', '#140805', 5); w.repeat.set(3, 3); const t = pezzo(sc, new THREE.CircleGeometry(20, 64), M('#b9a79c', .42, { map: w, envMapIntensity: .6 }), 0, -2.02, 0, -Math.PI / 2); t.receiveShadow = t.userData.fisso = true
   const o = pezzo(sc, new THREE.PlaneGeometry(5.4, 5.4), new THREE.MeshBasicMaterial({ map: morbido, color: '#000', transparent: true, opacity: .85, depthWrite: false }), 0, -2.012, 0, -Math.PI / 2); o.renderOrder = 1; o.userData.fisso = true }
@@ -181,17 +181,55 @@ const NF = 2400, fi = punti(NF, puntiMat('float k=smoothstep(1.,.25,d);gl_FragCo
 let agit = .25
 function rinasci(i, alto) { let x, y, z; do { x = (R() * 2 - 1) * 1.5; z = (R() * 2 - 1) * 1.5; y = alto ? .6 + R() * .9 : SUOLO + R() * 2.2 } while (x * x + y * y + z * z > 2.25); fi.p.set([x, y, z], i * 3); fermo[i] = 0 }
 for (let i = 0; i < NF; i++) { rinasci(i); fi.d.set([.018 + R() * R() * .034, .75 + R() * .25, 0, 0], i * 4); fi.c.set([.62, .7, .86], i * 3) }
-const NS = 700, sci = punti(NS, puntiMat('float k=exp(-d*d*5.)*step(d,1.);gl_FragColor=vec4(c*a*k*2.2,1.);')), sv = new Float32Array(NS * 3), sl = new Float32Array(NS); let si = 0; sci.m.renderOrder = 6
-function scintilla(x, y, z, vx, vy, vz, vita, s, c) { const i = si++ % NS; sci.p.set([x, y, z], i * 3); sv.set([vx, vy, vz], i * 3); sl[i] = vita; sci.d.set([s, 1, 0, 0], i * 4); sci.c.set([c.r, c.g, c.b], i * 3) }
-function scoppio(p, n, forza, colori) { for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), f = forza * (.45 + R() * .6); scintilla(p.x, p.y, p.z, Math.cos(a) * q * f, u * f, Math.sin(a) * q * f, .7 + R() * 1.1, .035 + R() * .045, new THREE.Color(colori[i % colori.length])) } }
+function faville(NS, limite, grav) { const sci = punti(NS, puntiMat('float k=exp(-d*d*5.)*step(d,1.);gl_FragColor=vec4(c*a*k*2.2,1.);')), sv = new Float32Array(NS * 3), sl = new Float32Array(NS); let si = 0; sci.m.renderOrder = 6
+  const scintilla = (x, y, z, vx, vy, vz, vita, s, c) => { const i = si++ % NS; sci.p.set([x, y, z], i * 3); sv.set([vx, vy, vz], i * 3); sl[i] = vita; sci.d.set([s, 1, 0, 0], i * 4); sci.c.set([c.r, c.g, c.b], i * 3) }
+  const scoppio = (p, n, forza, colori) => { for (let i = 0; i < n; i++) { const u = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - u * u), f = forza * (.45 + R() * .6); scintilla(p.x, p.y, p.z, Math.cos(a) * q * f, u * f, Math.sin(a) * q * f, .7 + R() * 1.1, (.035 + R() * .045) * (limite > 2 ? 2 : 1), new THREE.Color(colori[i % colori.length])) } }
+  const avanza = dt => { for (let i = 0; i < NS; i++) { if (sl[i] <= 0) { sci.d[i * 4 + 1] = 0; continue } const a = i * 3, f = Math.exp(-dt * 1.5); sl[i] -= dt; for (let k = 0; k < 3; k++) { sv[a + k] *= f; sci.p[a + k] += sv[a + k] * dt } sv[a + 1] -= grav * dt; sci.d[i * 4 + 1] = Math.hypot(sci.p[a], sci.p[a + 1], sci.p[a + 2]) > limite ? 0 : cl(sl[i] * 1.4) } for (const k in sci.g.attributes) sci.g.attributes[k].needsUpdate = true }
+  return { m: sci.m, scintilla, scoppio, avanza } }
+const dentro = faville(700, 1.55, .42), { scintilla, scoppio } = dentro
 const NFU = 40, fumo = punti(NFU, puntiMat('float k=pow(max(0.,1.-d),1.5);gl_FragColor=vec4(c*a*k,1.);')), fl = new Float32Array(NFU).fill(9); let fu = 0, tf = 0
 
 bokeh.m.userData.fisso = true
 const palla = new THREE.Group(); palla.add(...sc.children.filter(o => !o.userData.fisso && !o.isDirectionalLight && !o.isHemisphereLight)); sc.add(palla)
 
+const fuori = faville(700, 9, 2.2)
+// ---------- pacco regalo (sta fuori da "palla": la contiene rimpicciolita finché non si apre) ----------
+let biglietto; const cartoncino = M('#ffffff', .75), LP = 2.2, HP = 2, PIANO = -2.02, regalo = new THREE.Group(), coperchio = new THREE.Group(), pareti = []
+{ const carta = tela(512, 512, (g, w) => { g.fillStyle = '#a50d1e'; g.fillRect(0, 0, w, w); g.fillStyle = '#e9b955'
+    const st = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, q = i % 2 ? r * .42 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) } g.fill() }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = 64 + i * 128, y = 64 + j * 128; (i + j) % 2 ? st(x, y, 24) : [[0, 0, 5], [16, 0, 3], [-16, 0, 3], [0, 16, 3], [0, -16, 3]].forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, TAU); g.fill() }) } })
+  const cartaM = new THREE.MeshPhysicalMaterial({ map: carta, roughness: .42, clearcoat: .6, clearcoatRoughness: .25, envMapIntensity: 1.3 }), interno = M('#e8c98c', .6), raso = M('#e9b44c', .3, { metalness: .2, envMapIntensity: 1.9, side: 2, emissive: '#6b4208', emissiveIntensity: .5 }), bordo = cartaM.clone(); bordo.map = carta.clone(); bordo.map.repeat.set(1, .178); bordo.map.offset.set(0, .036); bordo.map.needsUpdate = true
+  for (let i = 0; i < 4; i++) { const giro = new THREE.Group(), c = new THREE.Group(); giro.rotation.y = i * Math.PI / 2; c.position.set(0, PIANO, LP / 2); giro.add(c)
+    pezzo(c, box(LP, HP, .03), cartaM, 0, HP / 2, 0); pezzo(c, box(LP - .06, HP - .02, .01), interno, 0, HP / 2, -.02); pezzo(c, box(.36, HP, .012), raso, 0, HP / 2, .02)
+    if (!i) { biglietto = () => tela(512, 320, (g, w, h) => { g.fillStyle = '#fbf3df'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c0913a'; g.lineWidth = 6; g.strokeRect(18, 18, w - 36, h - 36); g.fillStyle = '#8d0f1a'; g.textAlign = 'center'; g.font = '170px "Great Vibes"'; g.fillText('Per te', w / 2 + 14, 208); g.fillStyle = '#5a3a12'; g.beginPath(); g.arc(50, 50, 13, 0, TAU); g.fill() })
+      pezzo(c, box(.86, .54, .014), [interno, interno, interno, interno, cartoncino, interno], .6, HP * .6, .045, 0, 0, -.13) }
+    c.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true }); regalo.add(giro); pareti.push(c) }
+  const lc = LP + .16; pezzo(coperchio, box(lc, .42, lc), [bordo, bordo, cartaM, cartaM, bordo, bordo], 0, 0, 0); pezzo(coperchio, box(.37, .43, lc + .02), raso); pezzo(coperchio, box(lc + .02, .43, .37), raso)
+  const anello = (L, H, l, ry, su, y) => { const g = new THREE.PlaneGeometry(1, l, 48, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + .5, s = Math.sin(Math.PI * u), k = p.getY(i) * (.35 + .65 * s); p.setXYZ(i, L * s, H * Math.sin(TAU * u) * (.4 + .6 * s), k) } g.computeVertexNormals(); const x = new THREE.Group(), m = pezzo(x, g, raso, 0, 0, 0, 0, 0, su); x.rotation.y = ry; x.position.y = y; coperchio.add(x); return m }
+  for (let i = 0; i < 4; i++) anello(.92, .26, .36, i * Math.PI / 2 + Math.PI / 4, .3, .27); for (let i = 0; i < 4; i++) anello(.7, .22, .32, i * Math.PI / 2, .72, .31)
+  pezzo(coperchio, tondo(.24, .2, .24, .09), raso, 0, .36, 0)
+  coperchio.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true }); regalo.add(coperchio); sc.add(regalo) }
+const luceP = spr('#ffc766', 5, V(0, .2, 0)), CARTA = ['#ffd27a', '#fff1c8', '#ff4a4a', '#ffb02e'], DURA = 2.5
+let ta = -1
+const molla = x => x <= 0 ? 0 : 1 - Math.exp(-5 * x) * Math.cos(9 * x)
+function apertura(dt) { // ta: secondi dal tocco sul pacco; a DURA parte lo spettacolo della palla
+  if (ta > 5) return; const prima = ta; if (ta >= 0) ta += dt; const t = Math.max(0, ta), passa = q => prima < q && ta >= q
+  if (passa(.5)) { fuori.scoppio(V(0, .5, 0), 330, 5, CARTA); navigator.vibrate?.(60) } if (passa(1.24)) fuori.scoppio(V(0, 0, 0), 200, 4, CARTA)
+  if (passa(DURA)) { tau = 0; scuoti(1); musica(); document.body.classList.add('acceso'); setTimeout(() => $('invito').textContent = 'Girala, scuotila, tocca l’albero e le case', 1200); setTimeout(() => document.body.classList.add('fine'), 21000) }
+  // attesa: ogni tanto il pacco sussulta; al tocco si comprime e poi scoppia
+  const f = tot % 3.2, inv = ta < 0 && !calmo ? Math.exp(-f * 3) * Math.sin(f * 26) : 0, sch = ta >= 0 && t < .5 ? Math.sin(t / .5 * Math.PI) : 0
+  regalo.rotation.z = inv * .035 + sch * Math.sin(t * 60) * .02; regalo.scale.set(1 + sch * .05, 1 - sch * .1, 1 + sch * .05); regalo.position.y = PIANO * sch * .1
+  const v = Math.max(0, t - .48); coperchio.position.set(v * 1.1, PIANO + HP + .1 + 6.4 * v - .6 * v * v, -v * 1.3); coperchio.rotation.set(-v * 2.2, v * 1.6, -v * 1.5); coperchio.visible = v < 1.6
+  const via = es((t - 2.1) / .8); pareti.forEach((c, i) => { const u = cl((t - .85 - i * .03) / .55), g = u * u; c.rotation.x = g * Math.PI / 2 - (u >= 1 ? Math.exp(-(t - 1.4 - i * .03) * 7) * Math.abs(Math.sin((t - 1.4 - i * .03) * 13)) * .12 : 0); c.scale.setScalar(Math.max(.001, 1 - via)); c.visible = via < 1 })
+  const s = mix(.5, 1, molla((t - 1.24) / 1.1)); palla.scale.setScalar(s); alzo = PIANO * (1 - s) + .85 * es((t - .7) / .7) * (1 - es((t - 1.75) / .55))
+  luceP.material.opacity = t > .4 ? .95 * es((t - .4) / .25) * (1 - es((t - 1.3) / 1.2)) : 0; ren.shadowMap.needsUpdate = true }
+let alzo = 0
+
 // ---------- suono ----------
 let ctx, muto = false, vol, mp3 = fetch('musica.mp3').then(r => r.arrayBuffer()).catch(() => null)
-async function suona() { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); vol = ctx.createGain(); vol.gain.value = muto ? 0 : .8; vol.connect(ctx.destination); const d = await mp3; if (!d) return; const b = await ctx.decodeAudioData(d), s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(vol); s.start(); if (tau < 1) tau = 0 } catch { } }
+let brano
+function suona() { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); vol = ctx.createGain(); vol.gain.value = muto ? 0 : .8; vol.connect(ctx.destination); brano = mp3.then(d => d && ctx.decodeAudioData(d)).catch(() => null) } catch { } }
+async function musica() { const b = await brano; if (!b) return; const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(vol); s.start(); if (tau < 1) tau = 0 }
 const nota = m => { if (!ctx || !vol) return; const t = ctx.currentTime; for (const [k, a] of [[1, .16], [3, .03], [5.4, .015]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 440 * 2 ** ((m - 69) / 12) * k; g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0001, t + 1.6 / k ** .5); o.connect(g).connect(vol); o.start(t); o.stop(t + 1.7) } }
 document.addEventListener('visibilitychange', () => ctx && (document.hidden ? ctx.suspend() : ctx.resume()))
 $('audio').onclick = () => { muto = !muto; if (vol) vol.gain.value = muto ? 0 : .8; $('audio').classList.toggle('muto', muto); $('audio').setAttribute('aria-pressed', muto) }
@@ -206,12 +244,11 @@ function scossa(f) { // scossone vero: la palla sobbalza e la neve a terra si al
   if (urto < .25) navigator.vibrate?.(70)
   scuoti(f * 1.5); urto = Math.min(1, urto + f)
   for (let i = 0; i < NF; i++) if (fermo[i] > 0 && R() < f * 1.2) { fermo[i] = 0; vel[i * 3] = (R() - .5) * 2.4; vel[i * 3 + 1] = 1.2 + R() * 3.6; vel[i * 3 + 2] = (R() - .5) * 2.4 } }
-function accendi() { if (tau >= 0) return; tau = 0; scuoti(1); suona(); document.body.classList.add('acceso'); setTimeout(() => $('invito').textContent = 'Girala, scuotila, tocca l’albero e le case', 1200); setTimeout(() => document.body.classList.add('fine'), 21000)
-  addEventListener('devicemotion', moto) }
-let ult = null; const moto = e => { const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; if (ult) { const d = Math.hypot(a.x - ult.x, a.y - ult.y, a.z - ult.z); if (d > 5) scossa(Math.min(.5, d * .025)) } ult = { x: a.x, y: a.y, z: a.z } }
+function apri() { if (ta >= 0) return; ta = 0; vy = 0; suona(); document.body.classList.add('aperto'); [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => setTimeout(() => nota(67 + k), 450 + i * 75)); addEventListener('devicemotion', moto) }
+let ult = null; const moto = e => { if (tau < 0) return; const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; if (ult) { const d = Math.hypot(a.x - ult.x, a.y - ult.y, a.z - ult.z); if (d > 5) scossa(Math.min(.5, d * .025)) } ult = { x: a.x, y: a.y, z: a.z } }
 // il pulsante scuote sempre; su iPhone il primo tocco chiede anche il permesso per il sensore
 $('scuoti').onclick = () => { scossa(1); nota(84); if (!ult) window.DeviceMotionEvent?.requestPermission?.().then(r => r == 'granted' && addEventListener('devicemotion', moto)).catch(() => { }) }
-function tocca(x, y) { if (tau < 0) return accendi(); rag.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); const h = rag.intersectObjects([toccoA, toccoV, ...edifici.map(e => e.tocco)]); const casa = h.find(o => o.object.userData.e), alb = h.find(o => o.object == toccoA)
+function tocca(x, y) { if (tau < 0) return apri(); rag.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); const h = rag.intersectObjects([toccoA, toccoV, ...edifici.map(e => e.tocco)]); const casa = h.find(o => o.object.userData.e), alb = h.find(o => o.object == toccoA)
   if (casa && (!alb || casa.distance < alb.distance)) { const e = casa.object.userData.e; e.on = !e.on; e.quando = 0; nota(SCALA[edifici.indexOf(e)]) } else if (alb) { tav = (tav + 1) % 3; scoppio(stella.position, 90, .9, TAV[tav]);[0, 2, 4].forEach((k, i) => setTimeout(() => nota(SCALA[k] + 12), i * 90)) }
   else if (h.length) { scuoti(.35); const p = h[0].point.multiplyScalar(.6); p.y = Math.max(p.y, .35); scoppio(p, 80, .8, TAV[1]); nota(SCALA[Math.floor(R() * 8)] + 12) } }
 const el = $('c')
@@ -222,12 +259,12 @@ el.addEventListener('pointermove', e => { const d = dita.get(e.pointerId); if (!
 const su = e => { const d = dita.get(e.pointerId); dita.delete(e.pointerId); if (d && d.s < 10 && e.type == 'pointerup') tocca(e.clientX, e.clientY) }
 el.addEventListener('pointerup', su); el.addEventListener('pointercancel', su)
 el.addEventListener('wheel', e => { e.preventDefault(); inerte = 0; zoom = cl(zoom * (1 + e.deltaY * .001), .45, 1.15) }, { passive: false })
-addEventListener('keydown', e => { if (e.target.tagName == 'BUTTON') return; if (e.key == 'Enter' || e.key == ' ') tau < 0 ? accendi() : (scossa(1), nota(84)); if (e.key == 'ArrowLeft') vy = -1.5; if (e.key == 'ArrowRight') vy = 1.5; inerte = 0 })
+addEventListener('keydown', e => { if (e.target.tagName == 'BUTTON') return; if (e.key == 'Enter' || e.key == ' ') tau < 0 ? apri() : (scossa(1), nota(84)); if (e.key == 'ArrowLeft') vy = -1.5; if (e.key == 'ArrowRight') vy = 1.5; inerte = 0 })
 
 // ---------- resa ----------
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), comp = new EffectComposer(ren, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1); comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass())
 let pr = Math.min(devicePixelRatio || 1, 2)
-function misura() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setPixelRatio(pr); ren.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const k = Math.tan(15 / 57.3); dist = Math.max(1.86 / (k * cam.aspect), 2.75 / k); sc.fog.near = dist + 1; sc.fog.far = dist + 11; for (const o of [bokeh, fi, sci, fumo]) o.m.material.uniforms.px.value = h * pr / (2 * k) }
+function misura() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setPixelRatio(pr); ren.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const k = Math.tan(15 / 57.3); dist = Math.max(1.86 / (k * cam.aspect), 2.75 / k); sc.fog.near = dist + 1; sc.fog.far = dist + 11; for (const o of [bokeh, fi, dentro, fuori, fumo]) o.m.material.uniforms.px.value = h * pr / (2 * k) }
 addEventListener('resize', misura)
 
 const cTmp = new THREE.Color()
@@ -250,7 +287,7 @@ function passo(dt) {
   velT += ((tau > 1 ? .36 : 0) - velT) * dt * .8; angT += velT * dt; muoviTreno()
   // scossone
   urto *= Math.exp(-dt * 2.4); const mosso = urto > .01 && !calmo, w = mosso ? urto : 0
-  palla.position.set(Math.cos(yaw) * Math.sin(tot * 27) * .2 * w, Math.abs(Math.sin(tot * 19)) * .16 * w, -Math.sin(yaw) * Math.sin(tot * 27) * .2 * w); palla.rotation.set(0, 0, Math.sin(tot * 23) * .13 * w); if (mosso) ren.shadowMap.needsUpdate = true
+  apertura(dt); palla.position.set(Math.cos(yaw) * Math.sin(tot * 27) * .2 * w, alzo + Math.abs(Math.sin(tot * 19)) * .16 * w, -Math.sin(yaw) * Math.sin(tot * 27) * .2 * w); palla.rotation.set(0, 0, Math.sin(tot * 23) * .13 * w); if (mosso) ren.shadowMap.needsUpdate = true
   // neve: dopo una scossa si posa in pochi secondi, poi resta solo una nevicata rada (un fiocco su dieci)
   agit *= Math.exp(-dt * .95); for (let i = 0; i < NF; i++) { const a = i * 3, p = fi.p; let x = p[a], y = p[a + 1], z = p[a + 2]
     if (fermo[i] > 0) { if (agit > .3 && R() < dt * agit * 2.5) { fermo[i] = 0; vel[a + 1] = .6 + R() * 2 * agit } else if (i % 10 == 0 && (fermo[i] -= dt) <= 0) rinasci(i, 1); continue }
@@ -259,7 +296,7 @@ function passo(dt) {
     x += vel[a] * dt; y += vel[a + 1] * dt; z += vel[a + 2] * dt; const n = Math.hypot(x, y, z); if (n > 1.53) { x *= 1.53 / n; y *= 1.53 / n; z *= 1.53 / n }
     if (y < SUOLO + .06) { const q = alt(x, z) + .004; if (y < q) { y = q; vel[a] = vel[a + 1] = vel[a + 2] = 0; fermo[i] = 1 + R() * 4 } } p[a] = x; p[a + 1] = y; p[a + 2] = z }
   for (let i = 0; i < NF; i++) { const q = i * 4 + 1; fi.d[q] += ((fermo[i] > 0 ? .1 : .88) - fi.d[q]) * Math.min(1, dt * 5) } fi.g.attributes.position.needsUpdate = fi.g.attributes.dati.needsUpdate = true
-  for (let i = 0; i < NS; i++) { if (sl[i] <= 0) { sci.d[i * 4 + 1] = 0; continue } const a = i * 3, f = Math.exp(-dt * 1.5); sl[i] -= dt; for (let k = 0; k < 3; k++) { sv[a + k] *= f; sci.p[a + k] += sv[a + k] * dt } sv[a + 1] -= .42 * dt; sci.d[i * 4 + 1] = Math.hypot(sci.p[a], sci.p[a + 1], sci.p[a + 2]) > 1.55 ? 0 : cl(sl[i] * 1.4) } for (const k in sci.g.attributes) sci.g.attributes[k].needsUpdate = true
+  dentro.avanza(dt); fuori.avanza(dt)
   // fumo di camini e locomotiva
   tf += dt; if (tf > .16 && tau > 1) { tf = 0; const i = fu++ % NFU, c = edifici.filter(e => e.fumo && e.on), o = fu % 2 || !c.length ? V(Math.sin(angT + .07) * RT, YT + .15, Math.cos(angT + .07) * RT) : c[(fu >> 1) % c.length].fumo; fumo.p.set([o.x, o.y, o.z], i * 3); fl[i] = 0 }
   for (let i = 0; i < NFU; i++) { fl[i] += dt; const u = fl[i] / 3; fumo.p[i * 3 + 1] += dt * .085; fumo.p[i * 3] += dt * .02; fumo.d.set([.05 + u * .13, u < 1 ? .085 * (1 - u) * cl(u * 8) : 0, 0, 0], i * 4); fumo.c.set([.8, .85, 1], i * 3) } for (const k in fumo.g.attributes) fumo.g.attributes[k].needsUpdate = true
@@ -267,7 +304,7 @@ function passo(dt) {
 
 document.fonts.load('290px "Great Vibes"', document.body.dataset.nome).catch(() => { }).then(() => {
   targa(); misura(); ren.shadowMap.needsUpdate = true; passo(.016); document.body.classList.add('pronto')
-  window.prova = { passo, accendi, tocca, misura, vista: (y, p, z) => { yaw = y; pitch = p; zoom = z; inerte = 0; vy = 0 }, info: ren.info, scossa, inVolo: () => fermo.reduce((n, f) => n + (f <= 0), 0) / NF, stato: () => ({ tau, tav, agit, case: edifici.map(e => e.on), pr }) }
+  window.prova = { passo, apri, tocca, misura, vista: (y, p, z) => { yaw = y; pitch = p; zoom = z; inerte = 0; vy = 0 }, info: ren.info, scossa, inVolo: () => fermo.reduce((n, f) => n + (f <= 0), 0) / NF, stato: () => ({ ta, tau, tav, agit, case: edifici.map(e => e.on), pr }) }
   if (navigator.webdriver) return
   let u = performance.now(), somma = 0, n = 0
   requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; passo(cl(d / 1000, .001, .12))

@@ -5,6 +5,6 @@ buildSync({ entryPoints: ['main.js'], bundle: true, minify: true, target: 'es202
 for (const nome of ['Beatrice']) {
   const id = nome.toLowerCase()
   mkdirSync(id, { recursive: true })
-  writeFileSync(`${id}/index.html`, readFileSync('index.html', 'utf8').replaceAll('Gianmarco', nome).replaceAll('anteprima.jpg', `anteprima-${id}.jpg`)
+  writeFileSync(`${id}/index.html`, readFileSync('index.html', 'utf8').replaceAll('Gianmarco', nome).replaceAll('anteprima.jpg', `anteprima-${id}.jpg`).replaceAll('cartolina.jpg', `cartolina-${id}.jpg`)
     .replace('github.io/auguri/">', `github.io/auguri/${id}/">`).replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="../">'))
 }

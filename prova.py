@@ -22,7 +22,10 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: errori.append(str(e)))
         pg.on("console", lambda m: errori.append(m.text) if m.type == "error" else None)
         pg.goto(URL)
-        pg.wait_for_function("window.prova", timeout=40000)
+        for _ in range(200):
+            if errori: sys.exit(f"ERRORI: {errori}")
+            if pg.evaluate("!!window.prova"): break
+            pg.wait_for_timeout(100)
         return pg
 
     def avanti(pg, s): pg.evaluate("s=>{for(let i=0;i<s*30;i++)prova.passo(1/30)}", s)
@@ -36,6 +39,8 @@ with sync_playwright() as p:
     print(pg.evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl2');return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)})()"))
     avanti(pg, 1); pg.wait_for_timeout(1300); scatta(pg, "1_buio")
     pg.mouse.click(206, 450)
+    for n, dt in enumerate((.35, .45, .3, .2, .2, .9)):
+        avanti(pg, dt); scatta(pg, f"R{n}")
     avanti(pg, 6); scatta(pg, "2_sale")
     avanti(pg, 4.4); scatta(pg, "3_cima")
     avanti(pg, 6); pg.evaluate("prova.vista(0,.17,1)"); pg.wait_for_timeout(2300); scatta(pg, "4_fine")
@@ -53,11 +58,11 @@ with sync_playwright() as p:
     pg.close()
 
     pg = apri(1200, 630, 1)
-    pg.evaluate("prova.accendi()"); avanti(pg, 17); pg.evaluate("prova.vista(-.1,.15,1)"); pg.wait_for_timeout(2300)
+    pg.wait_for_timeout(1300); pg.add_style_tag(content="#invito{visibility:hidden}"); pg.evaluate("prova.vista(-.45,.24,.9)"); scatta(pg, "OG"); pg.evaluate("prova.apri()"); avanti(pg, 20); pg.evaluate("prova.vista(-.1,.15,1)"); pg.wait_for_timeout(2300)
     pg.add_style_tag(content="#invito,button{display:none!important}"); scatta(pg, "6_largo")
     URL += "beatrice/"
     pg.close(); pg = apri(1200, 630, 1)
-    pg.evaluate("prova.accendi()"); avanti(pg, 17); pg.evaluate("prova.vista(-.1,.15,1)"); pg.wait_for_timeout(2300)
+    pg.wait_for_timeout(1300); pg.add_style_tag(content="#invito{visibility:hidden}"); pg.evaluate("prova.vista(-.45,.24,.9)"); scatta(pg, "OG"); pg.evaluate("prova.apri()"); avanti(pg, 20); pg.evaluate("prova.vista(-.1,.15,1)"); pg.wait_for_timeout(2300)
     pg.add_style_tag(content="#invito,button{display:none!important}"); scatta(pg, "B_largo")
     b.close()
 print("ERRORI:", errori or "nessuno")
