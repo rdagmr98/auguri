@@ -11,7 +11,7 @@ let seme = 11
 const R = () => { seme = (seme + 0x6D2B79F5) | 0; let t = Math.imul(seme ^ seme >>> 15, 1 | seme); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), es = x => { x = cl(x); return x * x * (3 - 2 * x) }, mix = THREE.MathUtils.lerp
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches
-const iOS = /iP(hone|ad|od)/.test(navigator.platform) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) // iOS Safari: i render target MSAA fanno lampeggiare lo schermo
+const iOS = /iP(hone|ad|od)/.test(navigator.platform) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1) // niente MSAA su iOS: più leggero per gli iPhone vecchi
 
 const ren = new THREE.WebGLRenderer({ canvas: $('c'), powerPreference: 'high-performance' }) // se WebGL manca l'errore fa restare la cartolina statica
 ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.12
@@ -266,7 +266,7 @@ addEventListener('keydown', e => { if (e.target.tagName == 'BUTTON') return; if 
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: iOS ? 0 : 4 }), comp = new EffectComposer(ren, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .55, 1); comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass())
 let pr = Math.min(devicePixelRatio || 1, 2)
 function misura() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; cam.updateProjectionMatrix(); ren.setPixelRatio(pr); ren.setSize(w, h, false); comp.setPixelRatio(pr); comp.setSize(w, h); const k = Math.tan(15 / 57.3); dist = Math.max(1.86 / (k * cam.aspect), 2.75 / k); sc.fog.near = dist + 1; sc.fog.far = dist + 11; for (const o of [bokeh, fi, dentro, fuori, fumo]) o.m.material.uniforms.px.value = h * pr / (2 * k) }
-addEventListener('resize', misura)
+let daMisurare = false; addEventListener('resize', () => daMisurare = true) // ridimensionare svuota il canvas: si fa solo subito prima di disegnare, altrimenti lampeggia nero
 
 const cTmp = new THREE.Color()
 function passo(dt) {
@@ -308,5 +308,5 @@ document.fonts.load('290px "Great Vibes"', document.body.dataset.nome).catch(() 
   window.prova = { passo, apri, tocca, misura, vista: (y, p, z) => { yaw = y; pitch = p; zoom = z; inerte = 0; vy = 0 }, info: ren.info, scossa, inVolo: () => fermo.reduce((n, f) => n + (f <= 0), 0) / NF, stato: () => ({ ta, tau, tav, agit, case: edifici.map(e => e.on), pr }) }
   if (navigator.webdriver) return
   let u = performance.now(), somma = 0, n = 0
-  requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; passo(cl(d / 1000, .001, .12))
-    if (d < 200) { somma += d; if (++n == 45) { if (somma / n > 25 && pr > .8) { pr = Math.max(.8, pr * .82); misura() } somma = n = 0 } } }) })
+  requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; if (daMisurare) { daMisurare = false; misura() } passo(cl(d / 1000, .001, .12))
+    if (d < 200) { somma += d; if (++n == 45) { if (somma / n > 25 && pr > .8) { pr = Math.max(.8, pr * .82); daMisurare = true } somma = n = 0 } } }) })
