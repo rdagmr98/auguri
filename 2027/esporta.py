@@ -15,7 +15,7 @@ class Muto(http.server.SimpleHTTPRequestHandler):
 
 
 JS = r"""async()=>{setVer('D'); S.gear=0; S.nr=100; headUpd(); tailUpd(); scene.updateMatrixWorld(true);
-const VIA=new Set(('vetri rivestimenti adahru eec avv_gen tss pw1 pw2 cuscinetto_duplex tgb fusoliera').split(' ')), NR=new Set('rotore manicotto mozzo smorzatore aste_passo albero_rotore'.split(' ')), TR=new Set('rotore_coda passo_coda compasso_coda'.split(' '));
+const VIA=new Set(('vetri rivestimenti adahru aste_comando servo_rotore presa eec avv_gen tss pw1 pw2 cuscinetto_duplex tgb fusoliera').split(' ')), NR=new Set('rotore manicotto mozzo smorzatore aste_passo albero_rotore'.split(' ')), TR=new Set('rotore_coda passo_coda compasso_coda'.split(' '));
 const G={corpo:[],nr:[],tr:[]}, ids=IDS;
 const b64=a=>{const u=new Uint8Array(a.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
 const L=[];scene.traverse(m=>{if(!m.isMesh||!m.visible||!ids.includes(m.userData.id)||VIA.has(m.userData.id))return;const h=m.material.color.getHexString();if(m.userData.id=='porte'&&h!='1c1e1f')return;L.push(m)});
@@ -32,7 +32,7 @@ const mk=SKM.getContext('2d').getImageData(0,0,W,H),d=x.getImageData(0,0,W,H),mc
 for(let i=0;i<mk.data.length;i+=4){const v=Math.max(mk.data[i],mk.data[i+2])/255;for(let j=0;j<3;j++){d.data[i+j]=d.data[i+j]*(1-v)+[9,12,16][j]*v;md.data[i+j]=v*255}md.data[i+3]=255}x.putImageData(d,0,0);mx.putImageData(md,0,0);
 // stampa una tela (metri) sui due fianchi: x0,y0 = angolo in alto a sinistra visto dal lato +z
 function stampa(cx,cy,w,h,f){const P=500,t=document.createElement('canvas');t.width=w*P;t.height=h*P;const q=t.getContext('2d');f(q,t.width,t.height);const D=q.getImageData(0,0,t.width,t.height).data;
- for(const s of [1,-1])for(let j=0;j<t.height;j++)for(let i=0;i<t.width;i++){const a=(j*t.width+i)*4;if(D[a+3]<40)continue;const X=cx-s*(i/t.width-.5)*w,Y=cy(X)-(j/t.height-.5)*h,[u,v]=tPx(X,skinT(X,Y),s);x.fillStyle=`rgba(${D[a]},${D[a+1]},${D[a+2]},${D[a+3]/255})`;x.fillRect(u-.6,v-.6,1.5,1.7)}}
+ for(const s of [1,-1])for(let j=0;j<t.height;j++)for(let i=0;i<t.width;i++){const a=(j*t.width+i)*4;if(D[a+3]<40)continue;const X=cx+s*(i/t.width-.5)*w,Y=cy(X)-(j/t.height-.5)*h,[u,v]=tPx(X,skinT(X,Y),s);x.fillStyle=`rgba(${D[a]},${D[a+1]},${D[a+2]},${D[a+3]/255})`;x.fillRect(u-.6,v-.6,1.5,1.7)}}
 const asse=k=>X=>sec(X)[1]+k;
 const scritta=(T,k,sp)=>(q,w,h)=>{q.fillStyle='#e6e2c4';q.textAlign='center';q.textBaseline='middle';q.font=`700 ${h*k}px Arial`;q.letterSpacing=sp+'px';q.fillText(T,w/2+sp/2,h/2+h*.05)};
 stampa(4.85,asse(-.02),1.75,.3,scritta('ESERCITO',.9,14));
@@ -63,17 +63,23 @@ def gruppo(k, pos, nor, extra, idx=None):
         pos, nor, extra = pos[primo], nor[primo], extra[primo]
     assert len(pos) < 65536
     metti(k + "P", pos); metti(k + "N", nor); metti(k + "E", extra); metti(k + "I", idx.astype("<u2")); print(k, len(pos), "vertici", len(idx) // 3, "triangoli")
+def concorda(a):
+    """Verso dei triangoli concorde con le normali: nella pagina il materiale è a due facce."""
+    t = a.reshape(-1, 3, 9).copy(); g = np.cross(t[:, 1, :3] - t[:, 0, :3], t[:, 2, :3] - t[:, 0, :3]); r = (g * t[:, :, 3:6].sum(1)).sum(1) < 0
+    t[r] = t[r][:, ::-1]; return t.reshape(-1, 9)
 for k in ("corpo", "nr", "tr"):
-    a = B(o[k], "<f4").reshape(-1, 9); gruppo(k, a[:, :3], a[:, 3:6], a[:, 6:].astype("u1")); print("  ", a[:, :3].min(0), a[:, :3].max(0))
+    a = B(o[k], "<f4").reshape(-1, 9); a = concorda(a); gruppo(k, a[:, :3], a[:, 3:6], a[:, 6:].astype("u1")); print("  ", a[:, :3].min(0), a[:, :3].max(0))
 sp, sn, su = (B(o[k], "<f4").reshape(-1, n) for k, n in (("sp", 3), ("sn", 3), ("su", 2)))
 col = o["seg"] + 1; righe = len(sp) // col; print("pelle", len(sp), righe, col, len(sp) % col)
 r = np.arange(0, righe, 2); r = np.append(r, righe - 1) if r[-1] != righe - 1 else r; c = np.arange(0, col, 2)
 sel = (r[:, None] * col + c).reshape(-1); nc = len(c); i0 = B(o["si"], "<u4")[:3]
 q = np.array([[i * nc + j for j in range(nc - 1)] for i in range(len(r) - 1)]).reshape(-1, 1)
 idx = np.hstack([q, q + 1, q + nc, q + 1, q + nc + 1, q + nc])
-t = sp[sel][idx[2000, :3]]; n = np.cross(t[1] - t[0], t[2] - t[0])
-if n @ sn[sel][idx[2000, 0]] < 0: idx = idx[:, ::-1]
-gruppo("pelle", sp[sel], sn[sel], np.round(su[sel] * 65535).clip(0, 65535).astype("<u2"), idx.reshape(-1))
+# la fusoliera deve guardare verso l'esterno, triangoli e normali: al contrario se ne vede l'interno («raggi X»)
+p, n = sp[sel], sn[sel]; T = p[idx.reshape(-1, 3)]; fuori = lambda q: q * [0, 1, 1] - [0, 1.5, 0]
+if (np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) * fuori(T.mean(1))).sum() < 0: idx = idx[:, ::-1]; print("triangoli girati")
+if (n * fuori(p)).sum() < 0: n = -n; print("normali girate")
+gruppo("pelle", p, n, np.round(su[sel] * 65535).clip(0, 65535).astype("<u2"), idx.reshape(-1))
 h = json.dumps(testa).encode(); h += b" " * (-len(h) % 4)
 z = gzip.compress(struct.pack("<I", len(h)) + h + b"".join(dati), 9, mtime=0)
 (QUI / "uh169d.bin").write_bytes(z); (QUI / "pelle.jpg").write_bytes(base64.b64decode(o["jpg"])); (QUI / "vetri.png").write_bytes(base64.b64decode(o["png"]))
