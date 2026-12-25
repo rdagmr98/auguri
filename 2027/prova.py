@@ -37,6 +37,8 @@ with sync_playwright() as p:
         for i, t in enumerate(tempi, 1):
             avanti(pg, t - ora); ora = t; scatta(pg, f"{nome}{i}", 2000 if i == len(tempi) else 250)
         s = pg.evaluate("prova.stato()"); print(nome, s, pg.evaluate("prova.info.memory"))
+        for k, assi, m in (("tr", (0, 1), 1.3), ("nr", (0, 2), 6.3)):  # ogni rotore gira attorno al proprio mozzo
+            r = pg.evaluate("([k,[a,b]])=>{const p=prova[k].children[0].geometry.attributes.position.array;let r=0;for(let i=0;i<p.length;i+=3)r=Math.max(r,Math.hypot(p[i+a],p[i+b]));return r}", [k, assi]); assert .8 * m < r < m, (k, r)
         avanti(pg, 4); assert pg.evaluate("prova.stato().flares") == 0
         pg.click("#flare"); avanti(pg, .7); assert pg.evaluate("prova.stato().flares") > 4, "il pulsante Flare non lancia"
         n = pg.evaluate("prova.stato().salve"); pg.evaluate("prova.tocca(innerWidth*.2,innerHeight*.2)"); assert pg.evaluate("prova.stato().salve") == n + 1, "il tocco sul cielo non spara"

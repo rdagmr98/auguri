@@ -135,7 +135,7 @@ async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch
   const mesh = (k, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a(k + 'P', Int16Array), v => v * 10 / 32767), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(a(k + 'N', Int8Array), v => v / 127), 3)); g.setIndex(new THREE.BufferAttribute(a(k + 'I', Uint16Array).slice(), 1))
     if (k == 'pelle') g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(a('pelleE', Uint16Array), v => v / 65535), 2)); else g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(a(k + 'E', Uint8Array), v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }), 3))
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
-  eli.add(mesh('corpo', pezziM), mesh('pelle', pelleM)); nr.add(mesh('nr', paleM)); const c = mesh('tr', pezziM); c.geometry.translate(-PR[0], -PR[1], 0); tr.add(c) }
+  eli.add(mesh('corpo', pezziM), mesh('pelle', pelleM)); nr.add(mesh('nr', paleM)); tr.add(mesh('tr', pezziM)) }
 // dischi dei rotori in moto e corona dorata (effetto Kopp-Etchells: la neve che sfrega il bordo d'attacco delle pale)
 const disco = (r, dentro) => new THREE.Mesh(new THREE.RingGeometry(dentro, r, 72, 1), new THREE.ShaderMaterial({ side: 2, transparent: true, depthWrite: false, uniforms: { o: { value: 0 }, r: { value: r } }, vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 q;uniform float o,r;void main(){float d=length(q)/r;gl_FragColor=vec4(vec3(.16,.19,.26)*(1.+.8*smoothstep(.93,.97,d)),o*(.1+.1*d));}' }))
 const dn = disco(6.05, .9), dt_ = disco(1.2, .15); dn.rotation.x = -Math.PI / 2; dn.position.y = 3.5; dt_.position.set(PR[0], PR[1], -.42); eli.add(dn, dt_)
@@ -266,7 +266,7 @@ function passo(dt) {
 
 Promise.all([carica(), document.fonts.load('300px "Great Vibes"', 'Buon').catch(() => { }), new Promise(r => { THREE.DefaultLoadingManager.onLoad = r; THREE.DefaultLoadingManager.onError = r })]).then(() => {
   scriviBuon(); misura(); passo(.016); cls.add('pronto')
-  window.prova = { passo, parti, tocca, misura, daCapo, info: ren.info, gira: (y, p, z) => { uy = y; up = p; zoom = z; inerte = 0 }, stato: () => ({ tau, giri, pr, flares: flares.length, salve: salve.length, larga, pos: eli.position.toArray() }) }
+  window.prova = { tr, nr, passo, parti, tocca, misura, daCapo, info: ren.info, gira: (y, p, z) => { uy = y; up = p; zoom = z; inerte = 0 }, stato: () => ({ tau, giri, pr, flares: flares.length, salve: salve.length, larga, pos: eli.position.toArray() }) }
   if (navigator.webdriver) return
   let u = performance.now(), somma = 0, n = 0
   requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; if (daMisurare) { daMisurare = false; misura() } passo(cl(d / 1000, .001, .1))
