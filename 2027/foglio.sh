@@ -1,0 +1,2 @@
+ffmpeg -y -v error $(for i in 0 1 2 3 4 5 6 7 8 9; do echo -i prova_V$i.jpg; done) -filter_complex "xstack=inputs=10:layout=0_0|w0_0|w0+w0_0|w0+w0+w0_0|w0+w0+w0+w0_0|0_h0|w0_h0|w0+w0_h0|w0+w0+w0_h0|w0+w0+w0+w0_h0" foglio.jpg
+ffmpeg -y -v error $(for i in 0 2 3 4 5 6 8 9; do echo -i prova_O$i.jpg; done) -filter_complex "xstack=inputs=8:layout=0_0|w0_0|0_h0|w0_h0|0_h0+h0|w0_h0+h0|0_h0+h0+h0|w0_h0+h0+h0,scale=1700:-1" foglioO.jpg

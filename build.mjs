@@ -2,6 +2,7 @@
 import { buildSync } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 buildSync({ entryPoints: ['main.js'], bundle: true, minify: true, target: 'es2020', outfile: 'app.js' })
+buildSync({ entryPoints: ['2027/main.js'], bundle: true, minify: true, target: 'es2020', outfile: '2027/app.js' })
 for (const nome of ['Beatrice']) {
   const id = nome.toLowerCase()
   mkdirSync(id, { recursive: true })

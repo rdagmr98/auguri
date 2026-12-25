@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050914">
+<title>Buon 2027 da Gianmarco</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pronti al decollo?">
+<meta property="og:description" content="Mancano dieci secondi al 2027. Avvia i motori.">
+<meta property="og:image" content="https://rdagmr98.github.io/auguri/2027/anteprima.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://rdagmr98.github.io/auguri/2027/">
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:"Great Vibes";src:url(../font.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#050914;color:#eaf1ff;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.ko{background:#050914 url(cartolina.jpg) center/contain no-repeat}.ko>:not(script){display:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity 1.2s;cursor:grab}canvas:active{cursor:grabbing}.pronto canvas{opacity:1}
+#orologio{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 6svh);text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;font-variant-numeric:tabular-nums;text-shadow:0 2px 16px #000a}
+.pronto #orologio{opacity:1}.pronto.scrive #orologio,.pronto.fine #orologio{opacity:0}
+#data{font-size:clamp(15px,2.1svh,20px);letter-spacing:.22em;margin-right:-.22em;color:#a9c0ee}
+#ora{font-size:clamp(44px,8.4svh,84px);font-weight:200;line-height:1.1;letter-spacing:.02em}
+.anno #ora{color:#ffd98a}
+#conto{position:fixed;left:0;right:0;top:19svh;text-align:center;font-size:min(20svh,46vw);font-weight:200;line-height:1;color:#ffe3a6;text-shadow:0 0 .22em #ff9d3caa;pointer-events:none;opacity:0;animation:batti 1s ease-out forwards;font-variant-numeric:tabular-nums}#conto:empty{animation:none}
+@keyframes batti{0%{opacity:0;transform:scale(1.5)}18%{opacity:1;transform:none}70%{opacity:.9}100%{opacity:0;transform:scale(.94)}}
+body::after{content:"";position:fixed;inset:55% 0 0;pointer-events:none;background:linear-gradient(#05091400,#050914d9);opacity:0;transition:opacity 1.6s}.fine::after{opacity:1}#auguri,button{z-index:1}
+#auguri{position:fixed;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 84px);text-align:center;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity 1.6s,transform 1.6s;text-shadow:0 1px 10px #000,0 0 30px #000}
+.fine #auguri{opacity:1;transform:none}
+#auguri p{font:400 clamp(17px,2.35svh,23px)/1.4 Georgia,serif;color:#eef3ff;text-wrap:balance}
+#auguri strong{display:block;font:400 clamp(44px,7.4svh,72px)/1.15 "Great Vibes",cursive;color:#ffdf9c;margin:.02em 0}
+#auguri em{font:italic 400 clamp(13px,1.7svh,16px)/1.3 Georgia,serif;letter-spacing:.06em;color:#a9c0ee}
+button{position:fixed;height:48px;min-width:48px;border-radius:24px;border:1px solid #a9c4ff4d;background:#0a1328cc;color:#eaf1ff;font:600 16px -apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s,scale .12s}button:active{scale:.95}
+button:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}button svg{display:block;margin:auto}
+#avvia,#flare{left:50%;translate:-50%;color:#241402;background:linear-gradient(#ffe3a0,#e6a53c);border-color:#fff1c8;box-shadow:0 3px 22px #ffb34a66}
+#avvia{bottom:calc(env(safe-area-inset-bottom) + 11svh);height:60px;border-radius:30px;padding:0 38px;font-size:20px;font-weight:700;white-space:nowrap}
+#flare{bottom:calc(env(safe-area-inset-bottom) + 16px);padding:0 34px;font-size:18px;font-weight:700}
+#audio,#rivedi{bottom:calc(env(safe-area-inset-bottom) + 16px);padding:0}#audio{right:14px}#rivedi{left:14px}
+.pronto.attesa #avvia,.fine #flare,.fine #rivedi,.volo #audio{opacity:1;visibility:visible}
+#audio .x{display:none}#audio.muto .x{display:inline}#audio.muto .o{display:none}
+@media (min-aspect-ratio:95/100){body::after{inset:45% 50% 0 0;background:radial-gradient(farthest-side at 0 100%,#050914e6,#05091400)}#orologio{left:4vw;right:auto;text-align:left;top:9svh}#conto{left:auto;right:7vw;top:16svh;font-size:34svh}#auguri{left:4vw;right:auto;width:29vw;bottom:9svh;text-align:left}#flare{left:auto;right:76px;translate:0}#rivedi{left:auto;right:226px}#avvia{bottom:9svh}}
+</style>
+</head>
+<body class="attesa">
+<canvas id="c" role="img" aria-label="Notte sulla neve: un elicottero UH-169D dell'Aviazione dell'Esercito decolla a mezzanotte e scrive 2027 nel cielo"></canvas>
+<div id="orologio"><div id="data">31.12.2026</div><div id="ora">23:59</div></div>
+<div id="conto" aria-hidden="true"></div>
+<div id="auguri"><p>Cieli sereni e atterraggi morbidi, tutto l’anno.</p><strong>Gianmarco</strong><em>Volat agile rapide observat</em></div>
+<button id="avvia">Avvia i motori</button>
+<button id="flare">Flare</button>
+<button id="rivedi" aria-label="Rivedi dall’inizio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13"/></svg></button>
+<button id="audio" aria-label="Disattiva l’audio" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="o" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="x" d="m17 9 5 6m0-6-5 6"/></svg></button>
+<script>addEventListener("error",()=>document.body.classList.contains("pronto")||document.body.classList.add("ko"))</script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
