@@ -53,6 +53,9 @@ button:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}button svg{dis
 <button id="rivedi" aria-label="Rivedi dall’inizio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13"/></svg></button>
 <button id="audio" aria-label="Disattiva l’audio" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="o" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="x" d="m17 9 5 6m0-6-5 6"/></svg></button>
 <script>addEventListener("error",()=>document.body.classList.contains("pronto")||document.body.classList.add("ko"))</script>
-<script src="app.js?v=4"></script>
+<script>
+// indirizzo nuovo ogni minuto: dopo un aggiornamento nessuno resta con la versione vecchia in cache
+{const ko=()=>document.body.classList.add("ko");fetch("monti.bin?v=5").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{window.monti=b;const s=document.createElement("script");s.src="app.js?"+Math.floor(Date.now()/6e4);s.onerror=ko;document.body.append(s)}).catch(ko)}
+</script>
 </body>
 </html>

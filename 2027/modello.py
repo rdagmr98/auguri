@@ -130,7 +130,6 @@ taglio = (1 - dol(.034, .04, az)) * para; lim = .30 + .18 * dol(-2.2, -1.6, gx);
 bian = np.array([97, 95, 77.]); col = col * (1 - (fs + fm)[..., None].clip(0, 1)) + bian * (fs + fm)[..., None].clip(0, 1); togli = np.maximum.reduce([taglio, fs, fm]); vet *= 1 - togli; luce *= 1 - togli; ril = ril * (1 - togli) + .6 * togli
 col = np.where((vet > .02)[..., None], col * (1 - vet[..., None]) + np.array([9, 11, 14]) * vet[..., None], col)
 sotto = dol(.55, .95, -ny); rng = np.random.default_rng(7); sporco = gaussian_filter(rng.normal(size=(TH // 4, TW // 4)), (3, 26)); sporco = cv2.resize((sporco / sporco.std()).astype(np.float32), (TW, TH)); col *= (1 - .10 * sotto - .024 * sporco * (1 - vet))[..., None]
-Image.fromarray(col.clip(0, 255).astype("u1")).save(QUI / "pelle.jpg", quality=86, subsampling=0)
 ril = gaussian_filter(ril, 1.6); Image.fromarray((np.stack([ril, vet, luce], -1) * 255).clip(0, 255).astype("u1")).resize((2048, 1024), Image.LANCZOS).save(QUI / "maschera.png", optimize=True)
 
 # ---------- pezzi ----------
@@ -253,6 +252,23 @@ G_, C_ = [], []
 for r in np.linspace(.24, 1.2, 18):
     cor = pch(r, [(.24, .10), (.36, .20), (1.1, .20), (1.2, .13)]); q = (t - .3) * cor; tw = np.radians(12 - 8 * r); yy_ = y * cor; G_.append(np.stack([np.full_like(q, r), q * np.cos(tw), -.40 + yy_ + q * np.sin(tw)], -1)); C_.append(np.tile((96, 34, 34) if 1.1 < r else PALA, (len(t), 1)))
 G_ = np.array(G_); griglia("tr", G_, np.array(C_, float)); disco("tr", G_[-1], (1, 0, 0), PALA); scatola("tr", (.2, 0, -.40), (.24, .09, .07), GRIGIO); tubo("tr", [(.16, .07, -.40), (.1, .07, -.28)], .012, (165, 168, 172), 6); giro("tr", 0, 3, "z"); tubo("tr", [(0, 0, -.28), (0, 0, -.47)], [.075, .06], FERRO, 20)
+
+# ---------- ombre di contatto: quanta parte di cielo vede ogni punto (senza rotori) ----------
+rng = np.random.default_rng(3); C_ = [G[::2, ::2].reshape(-1, 3)]
+for p, n, _, idx in pezzi["corpo"]:
+    A, B, C = p[idx[:, 0]], p[idx[:, 1]], p[idx[:, 2]]; k = np.ceil(np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2 / .018 ** 2).astype(int).clip(1, 4000); i = np.repeat(np.arange(len(k)), k); u, v = rng.random((2, len(i), 1)); f = u + v > 1; u[f], v[f] = 1 - u[f], 1 - v[f]; C_.append(A[i] + (B - A)[i] * u + (C - A)[i] * v)
+C_ = np.vstack(C_); ND = 110; k = np.arange(ND) + .5; fi, th = np.arccos(1 - 2 * k / ND), np.pi * (1 + 5 ** .5) * k; DIR = np.stack([np.cos(th) * np.sin(fi), np.cos(fi), np.sin(th) * np.sin(fi)], 1)
+def cielo(punti, nor):
+    num = np.zeros(len(punti)); den = num + 1e-6
+    for d in DIR:
+        a = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); a /= np.linalg.norm(a); b = np.cross(d, a); ij = lambda p: ((p @ a + 10) / .045).astype(int) * 450 + ((p @ b + 10) / .045).astype(int)
+        z = np.full(450 * 450, -99.); np.maximum.at(z, ij(C_), C_ @ d); q = punti + nor * .05; w = np.maximum(0, nor @ d); num += w * (z[ij(q)] < q @ d + .06); den += w
+    return num / den
+ombra = lambda ao: .30 + .70 * np.clip(ao, 0, 1) ** 1.3
+pezzi["corpo"] = [(p, n, cl_ * ombra(cielo(p, n))[:, None], i) for p, n, cl_, i in pezzi["corpo"]]
+sg, sn = G[::4, ::4], GN[::4, ::4]; ao = gaussian_filter(cielo(sg.reshape(-1, 3), sn.reshape(-1, 3)).reshape(sg.shape[:2]), 1.1); ao = ombra(map_coordinates(ao, [iu / 4, iv / 4], order=1, mode="nearest"))
+col = col * (ao * (1 - vet) + vet)[..., None] * (1 + .05 * cv2.resize(rng.normal(size=(6, 22)).astype("f4"), (TW, TH), interpolation=cv2.INTER_NEAREST) * (1 - vet))[..., None]
+Image.fromarray(col.clip(0, 255).astype("u1")).save(QUI / "pelle.jpg", quality=86, subsampling=0)
 
 # ---------- scrittura ----------
 testa, dati, Q = {}, [], 32767 / 10
