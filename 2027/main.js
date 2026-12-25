@@ -78,7 +78,7 @@ const HX = 33, HZ = -36
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
   // neve e roccia per pixel: pendenza dettagliata dalla trama, luccichio vicino, chiarore caldo di hangar e lampade
-  const monti = tex('monti.jpg?v=5'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
+  const monti = tex('monti.jpg?v=6'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
     s.vertexShader = 'varying vec3 wp,wn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;wn=normal;')
     s.fragmentShader = 'varying vec3 wp,wn;uniform sampler2D rum,mon;uniform vec3 hg;float roccia,omb;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       float dist=length(cameraPosition-wp),lont=smoothstep(200.,430.,length(wp.xz));vec4 r1=texture2D(rum,wp.xz*.0045),r2=texture2D(rum,wp.xz*.019),r3=texture2D(rum,wp.xz*.09),r4=texture2D(rum,wp.xz*.42),rv=texture2D(rum,vec2(wp.x+wp.z,wp.y*1.7)*.012);
@@ -157,13 +157,28 @@ const NP = 620, polvere = punti(NP, puntiMat(NEBBIA)), pv = new Float32Array(NP 
 // ---------- elicottero ----------
 const eli = new THREE.Group(), nr = new THREE.Group(), tr = new THREE.Group(), PR = [7.49, 3.44, 0]; eli.rotation.order = 'YZX'; tr.position.set(...PR); eli.add(nr, tr); sc.add(eli)
 const coni = { value: -1 }
-const CHIARO = new THREE.Color(1.22, 1.5, 1.38) // di notte la livrea vera sparirebbe contro il bosco
-const cabina = { value: 0 }, maschera = tex('maschera.png?v=5') // R rilievo, G vetro, B luce di cabina
-const pelleM = M(CHIARO, .55, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=5', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); pelleM.onBeforeCompile = s => { s.uniforms.cab = cabina
-  s.fragmentShader = 'uniform float cab;\n' + s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2,.08,mk.g);metalnessFactor=mix(metalnessFactor,.0,mk.g);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=texture2D(bumpMap,vBumpMapUv).b*cab*vec3(.034,.026,.016);') }
+const CHIARO = new THREE.Color(1.75, 1.8, 1.52) // di notte la livrea vera sparirebbe contro il bosco
+const cabina = { value: 0 }, maschera = tex('maschera.png?v=6') // R rilievo, G vetro, B luce di cabina
+const pelleM = M(CHIARO, .55, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=6', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); pelleM.onBeforeCompile = s => { s.uniforms.cab = cabina
+  s.vertexShader = 'varying vec3 vL,vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;vO=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;')
+  s.fragmentShader = `uniform float cab;varying vec3 vL,vO;
+// dietro i vetri c'è davvero la cabina: raggio contro sagome semplici (equipaggio, sedili, cruscotto) e contro le pareti
+float tI;vec3 cI,nI;
+void el(vec3 o,vec3 d,vec3 c,vec3 r,vec3 k){vec3 p=(o-c)/r,q=d/r;float a=dot(q,q),b=dot(p,q),e=b*b-a*(dot(p,p)-1.);if(e<0.)return;float t=(-b-sqrt(e))/a;if(t>0.&&t<tI){tI=t;nI=normalize((p+q*t)/r);cI=k;}}
+float ret(vec2 p,vec4 r){vec2 a=smoothstep(r.xy-.02,r.xy+.02,p)*smoothstep(r.zw+.02,r.zw-.02,p);return a.x*a.y;}
+vec3 interno(vec3 o,vec3 d){vec3 A=vec3(-3.05,.68,-1.),B=vec3(1.35,2.15,1.);o=clamp(o,A+.01,B-.01);
+  vec3 t=max((A-o)/d,(B-o)/d);tI=min(t.x,min(t.y,t.z));vec3 q=o+d*tI;cI=vec3(.16,.16,.15);nI=vec3(0.,1.,0.);float f=0.;
+  if(t.z<=tI)f=max(ret(q.xy,vec4(-1.15,1.1,.25,1.8)),max(ret(q.xy,vec4(-2.25,1.1,-1.65,1.85)),ret(q.xy,vec4(.65,1.35,1.1,1.79))));else if(t.x<=tI&&d.x<0.)f=smoothstep(1.2,1.26,q.y);
+  float t0=tI;for(float s=-1.;s<2.;s+=2.){float z=s*.43;el(o,d,vec3(-1.68,1.36,z),vec3(.09,.46,.24),vec3(.05));el(o,d,vec3(-1.86,1.3,z),vec3(.15,.3,.23),vec3(.17,.19,.12));el(o,d,vec3(-1.98,1.36,z+.24),vec3(.24,.07,.06),vec3(.17,.19,.12));el(o,d,vec3(-2.15,1.02,z),vec3(.34,.1,.17),vec3(.15,.17,.11));float u=tI;el(o,d,vec3(-1.95,1.72,z),vec3(.145,.15,.125),vec3(.42,.42,.38));if(tI<u&&nI.x<-.35&&nI.y<.45&&nI.y>-.35)cI=vec3(.03);}
+  for(float k=0.;k<4.;k++){vec2 c=vec2(k<2.?-.45:.35,mod(k,2.)*.9-.45);el(o,d,vec3(c.x,1.28,c.y),vec3(.08,.42,.24),vec3(.13,.12,.10));}
+  el(o,d,vec3(-2.78,1.12,0.),vec3(.2,.24,.8),vec3(.025));
+  q=o+d*tI;if(tI<t0)f=0.;vec3 l=vec3(-.6,1.95,0.)-q;float L=dot(l,l);vec3 c=cI*(vec3(1.,.72,.42)*.75*max(dot(nI,l)/sqrt(L),.12)/(.35+L)+vec3(.10,.15,.26)*(.55+.45*nI.y)+vec3(.05,.3,.34)*max(-nI.x,0.)*smoothstep(-1.4,-2.4,q.x))*cab;
+  if(tI<t0&&q.x<-2.55&&nI.x>.35){vec2 g=vec2(fract((q.z+.8)/.32),q.y);c+=vec3(.05,.42,.46)*ret(g,vec4(.14,1.03,.86,1.24))*(.6+.4*sin(q.y*150.))*cab;}
+  return mix(c,mix(vec3(.085,.11,.19),vec3(.02,.03,.07),smoothstep(1.3,1.9,q.y)),f);}
+` + s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2+(.09-dot(texture2D(map,vMapUv).rgb,vec3(.333)))*1.6,.07,mk.g);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mk.g>.02){vec3 dI=normalize(vL-vO);totalEmissiveRadiance+=interno(vL,dI)*mk.g*.85;}') }
 const pezziM = M(CHIARO, .55, { envMapIntensity: 1.25, side: 2, vertexColors: true, metalness: .05 }), paleM = M(CHIARO, .45, { envMapIntensity: 1.1, side: 2, vertexColors: true, metalness: .1 }), codaM = pezziM.clone()
 paleM.onBeforeCompile = s => { s.uniforms.coni = coni; s.vertexShader = 'uniform float coni;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat rr=length(transformed.xz);transformed.y+=coni*rr*rr*.011;') }
-async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=5')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
+async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=6')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
   const a = (k, T) => new T(dati, h[k][0], h[k][1])
   const mesh = (k, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a(k + 'P', Int16Array), v => v * 10 / 32767), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(a(k + 'N', Int8Array), v => v / 127), 3)); g.setIndex(new THREE.BufferAttribute(a(k + 'I', Uint16Array).slice(), 1))
     if (k == 'pelle') g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(a('pelleE', Uint16Array), v => v / 65535), 2)); else g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(a(k + 'E', Uint8Array), v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }), 3))
@@ -181,10 +196,10 @@ fascio.position.copy(faro.position); fascio.quaternion.setFromUnitVectors(V(0, -
 
 // ---------- «2027» da scrivere in volo ----------
 const ZS = -30
-const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=5')
+const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=6')
 const oro = { s: { value: -1 }, t: { value: 0 }, acc: { value: 0 }, lam: { value: new THREE.Color(0) } }; let lettere = []
 let via = [], LUNGO = 0, scritta, TP = [], centro = V(0, 50, ZS), larga = false, SW = 0, SH = 0, buon
-function componi() { larga = innerWidth / innerHeight > .95; const h = larga ? 23 : 24.5, gap = larga ? 1.2 : .6, base = larga ? 27 : 23, riga = h + 4.5, q = h * 512 / 400, l = k => CIFRE[k].l * h, righe = larga ? ['2027'] : ['20', '27'], amp = t => [...t].reduce((a, k) => a + l(k), 0) + gap * (t.length - 1); SW = Math.max(...righe.map(amp)); SH = larga ? h : h + riga; via = []; LUNGO = 0; const inizi = []
+function componi() { larga = innerWidth / innerHeight > .95; const h = larga ? 23 : 24.5, gap = larga ? 1.2 : .6, base = larga ? 27 : 23, riga = h + (larga ? 4.5 : 2.5), q = h * 512 / 400, l = k => CIFRE[k].l * h, righe = larga ? ['2027'] : ['20', '27'], amp = t => [...t].reduce((a, k) => a + l(k), 0) + gap * (t.length - 1); SW = Math.max(...righe.map(amp)); SH = larga ? h : h + riga; via = []; LUNGO = 0; const inizi = []
   for (const m of lettere) { sc.remove(m); m.geometry.dispose(); m.material.dispose() } lettere = []
   righe.forEach((t, r) => { let ox = -amp(t) / 2; const oy = base + (larga || r ? 0 : riga); for (const k of t) { const L = CIFRE[k].p.map(([x, y]) => V(ox + x * h, oy + y * h, ZS)); if (via.length) { const a = via[via.length - 1].p, b = L[0], m = a.clone().lerp(b, .5); m.z += 9; for (let i = 1; i < 14; i++) { const u = i / 14; via.push({ p: a.clone().lerp(m, u).lerp(m.clone().lerp(b, u), u), on: false }) } } inizi.push([k, ox, oy, via.length]); L.forEach((p, i) => via.push({ p, on: i > 0 })); inizi.at(-1).push(via.length - 1); ox += l(k) + gap } })
   via.forEach((v, i) => { if (i) LUNGO += v.p.distanceTo(via[i - 1].p); v.s = LUNGO }); centro.set(0, base + SH / 2, ZS)
@@ -241,7 +256,7 @@ $('audio').onclick = () => { muto = !muto; if (vol) vol.gain.value = muto ? 0 : 
 
 // ---------- comandi ----------
 function parti() { if (tau >= 0) return; tau = 0; if (ctx) { ctx.resume() } else suona(); cls.remove('attesa'); cls.add('volo') }
-function daCapo() { tau = -1; giri = 0; conto = 99; prossimo = 1e9; su = 0; hea = 1; bec = rol = hv = 0; uy = up = vy = 0; zoom = 1; prec.set(0, 0, 0); vel.set(0, 0, 0); salve.length = flares.length = 0; try { musica.s?.stop() } catch { } musica.s = null; cls.remove('volo', 'anno', 'scrive', 'fine'); cls.add('attesa'); $('conto').textContent = ''; $('data').textContent = '31.12.2026'; $('ora').textContent = '23:59'; parti() }
+function daCapo() { tau = -1; giri = 0; conto = 99; prossimo = 1e9; hea = 1; bec = rol = hv = 0; uy = up = vy = 0; zoom = 1; prec.set(0, 0, 0); vel.set(0, 0, 0); salve.length = flares.length = 0; try { musica.s?.stop() } catch { } musica.s = null; cls.remove('volo', 'anno', 'scrive', 'fine'); cls.add('attesa'); $('conto').textContent = ''; $('data').textContent = '31.12.2026'; $('ora').textContent = '23:59'; parti() }
 $('avvia').onclick = parti; $('rivedi').onclick = daCapo; $('flare').onclick = () => lancia()
 const dita = new Map(), rag = new THREE.Raycaster(), el = $('c'), bersaglio = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); bersaglio.position.set(1, 2, 0); eli.add(bersaglio); let pinza = 0
 function tocca(x, y) { if (tau < 0) return parti(); if (tau < T0) return; rag.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); if (tau > TH && rag.intersectObject(bersaglio).length) return lancia(); const d = rag.ray.direction, p = cam.position.clone().addScaledVector(d, 185); p.y = Math.max(p.y, 26); razzo(p.x, p.y, p.z) }
@@ -262,8 +277,8 @@ function misura() { const w = innerWidth, h = innerHeight, a = w / h; cam.aspect
   volta.lar.value = K * a / .62
   for (const m of PX) m.uniforms.px.value = h * pr / (2 * K)
   // inquadratura della scritta: in verticale «20» sopra «27», con lo spazio sotto per elicottero e testo
-  const alta = SH + (larga ? 13.5 : 15), D = Math.max((SW + 9) / (2 * K * a), alta / .6 / (2 * K)), vis = 2 * K * D; camC.set(0, 31, ZS + D); miraC.set(0, centro.y - SH / 2 + alta - vis * (larga ? .475 : .455), ZS)
-  const dir = miraC.clone().sub(camC).normalize(), d = Math.max(12.6 / .84 / (2 * K * a), 12.6 / .62 / (2 * K)); su = 2 * K * d * (larga ? .26 : .13); fine.copy(camC).addScaledVector(dir, d); fine.y -= su + 2; DF = camC.distanceTo(fine); PF = Math.asin((camC.y - fine.y) / DF); su += 2 }
+  const alta = SH + 13.5, D = Math.max((SW + 9) / (2 * K * a), alta / (larga ? .6 : .49) / (2 * K)), vis = 2 * K * D; camC.set(0, 31, ZS + D); miraC.set(0, centro.y - SH / 2 + alta - vis * (larga ? .475 : .465), ZS)
+  const dir = miraC.clone().sub(camC).normalize(), d = Math.max(12.6 / .84 / (2 * K * a), 12.6 / (larga ? .62 : .5) / (2 * K)); su = 2 * K * d * (larga ? .26 : .15); fine.copy(camC).addScaledVector(dir, d); fine.y -= su + 2; DF = camC.distanceTo(fine); PF = Math.asin((camC.y - fine.y) / DF); su += 2 }
 const sfera = (c, d, y, p) => V(c.x + Math.sin(y) * Math.cos(p) * d, c.y + Math.sin(p) * d, c.z + Math.cos(y) * Math.cos(p) * d)
 const due = n => String(n).padStart(2, '0')
 function passo(dt) {
@@ -308,7 +323,10 @@ function passo(dt) {
 
 Promise.all([carica(), document.fonts.load('300px "Great Vibes"', 'Buon').catch(() => { }), new Promise(r => { THREE.DefaultLoadingManager.onLoad = r; THREE.DefaultLoadingManager.onError = r })]).then(() => {
   scriviBuon(); misura(); passo(.016); cls.add('pronto')
-  window.prova = { tr, nr, passo, parti, tocca, misura, daCapo, info: ren.info, gira: (y, p, z) => { uy = y; up = p; zoom = z; inerte = 0 }, stato: () => ({ tau, giri, pr, flares: flares.length, salve: salve.length, larga, pos: eli.position.toArray() }) }
+  // riquadri sullo schermo (0-1) di «Buon», cifre ed elicottero col disco del rotore: li controlla prova_quadro.py
+  const riquadro = l => { const r = [9, 9, -9, -9]; for (const p of l) { p.project(cam); const x = (p.x + 1) / 2, y = (1 - p.y) / 2; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y) } return r }, angoli = (a, b, z) => [V(a[0], a[1], z), V(b[0], a[1], z), V(a[0], b[1], z), V(b[0], b[1], z)]
+  const riquadri = () => { cam.updateMatrixWorld(); buon.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(buon), g = eli.children.find(m => m.material == pelleM).geometry.attributes.position, e = []; for (let i = 0; i < g.count; i += 37) e.push(eli.localToWorld(V(g.getX(i), g.getY(i), g.getZ(i)))); for (let a = 0; a < TAU; a += .2) e.push(eli.localToWorld(V(Math.cos(a) * 6.05, 3.6, Math.sin(a) * 6.05))); return { buon: riquadro(angoli([b.min.x, b.min.y], [b.max.x, b.max.y], ZS)), cifre: riquadro(angoli([-SW / 2, centro.y - SH / 2], [SW / 2, centro.y + SH / 2], ZS)), eli: riquadro(e) } }
+  window.prova = { riquadri, tr, nr, passo, parti, tocca, misura, daCapo, info: ren.info, gira: (y, p, z) => { uy = y; up = p; zoom = z; inerte = 0 }, stato: () => ({ tau, giri, pr, flares: flares.length, salve: salve.length, larga, pos: eli.position.toArray() }) }
   if (navigator.webdriver) return
   let u = performance.now(), somma = 0, n = 0
   requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; if (daMisurare) { daMisurare = false; misura() } passo(cl(d / 1000, .001, .1))

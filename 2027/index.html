@@ -29,7 +29,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;opacity:0
 body::after{content:"";position:fixed;inset:55% 0 0;pointer-events:none;background:linear-gradient(#05091400,#050914d9);opacity:0;transition:opacity 1.6s}.fine::after{opacity:1}#auguri,button{z-index:1}
 #auguri{position:fixed;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 84px);text-align:center;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity 1.6s,transform 1.6s;text-shadow:0 1px 10px #000,0 0 30px #000}
 .fine #auguri{opacity:1;transform:none}
-#auguri p{font:400 clamp(17px,2.35svh,23px)/1.4 Georgia,serif;color:#eef3ff;text-wrap:balance}
+#auguri p{font:400 clamp(15px,2.35svh,23px)/1.4 Georgia,serif;color:#eef3ff;text-wrap:balance}
 #auguri strong{display:block;font:400 clamp(44px,7.4svh,72px)/1.15 "Great Vibes",cursive;color:#ffdf9c;margin:.02em 0}
 #auguri em{font:italic 400 clamp(13px,1.7svh,16px)/1.3 Georgia,serif;letter-spacing:.06em;color:#a9c0ee}
 button{position:fixed;height:48px;min-width:48px;border-radius:24px;border:1px solid #a9c4ff4d;background:#0a1328cc;color:#eaf1ff;font:600 16px -apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s,scale .12s}button:active{scale:.95}
@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}button svg{dis
 <script>addEventListener("error",()=>document.body.classList.contains("pronto")||document.body.classList.add("ko"))</script>
 <script>
 // indirizzo nuovo ogni minuto: dopo un aggiornamento nessuno resta con la versione vecchia in cache
-{const ko=()=>document.body.classList.add("ko");fetch("monti.bin?v=5").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{window.monti=b;const s=document.createElement("script");s.src="app.js?"+Math.floor(Date.now()/6e4);s.onerror=ko;document.body.append(s)}).catch(ko)}
+{const ko=()=>document.body.classList.add("ko");fetch("monti.bin?v=6").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{window.monti=b;const s=document.createElement("script");s.src="app.js?"+Math.floor(Date.now()/6e4);s.onerror=ko;document.body.append(s)}).catch(ko)}
 </script>
 </body>
 </html>
