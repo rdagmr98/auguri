@@ -1,5 +1,5 @@
 """UH-169D modellato da zero per la pagina: fusoliera dalla 3-vista pubblica dell'AW169, livrea verde oliva dalla foto di caae/imgs/luh169d_caae.jpg.
-Scrive uh169d.bin (gzip: intestazione JSON + matrici), pelle.jpg (colore), maschera.png (R rilievo, G vetro, B luce di cabina).
+Scrive uh169d.bin (gzip: intestazione JSON + matrici), pelle.jpg (colore), maschera.png (R rilievo, G vetro).
 Uso: python modello.py    Assi: muso -x, alto +y, lato destro -z."""
 import gzip, json, re, struct
 from scipy.interpolate import LinearNDInterpolator
@@ -74,7 +74,7 @@ PRESA = [(1228, 476), (1287, 476), (1284, 573), (1226, 571)]
 lati = {}
 fnt = lambda h, f="bahnschrift.ttf", v="Bold Condensed": (lambda t: (t.set_variation_by_name(v), t)[1])(ImageFont.truetype(rf"C:\Windows\Fonts\{f}", int(h * S * 1.39)))
 for v in (1, -1):
-    col = np.empty((H, W, 3), np.float32); col[:] = (92, 86, 66); ril = np.full((H, W), .6, np.float32); vet = np.zeros((H, W), np.float32); luce = np.zeros((H, W), np.float32)
+    col = np.empty((H, W, 3), np.float32); col[:] = (92, 86, 66); ril = np.full((H, W), .6, np.float32); vet = np.zeros((H, W), np.float32)
     def tinta(m, c, k=1.): col[:] = col * (1 - m[..., None] * k) + np.array(c, np.float32) * m[..., None] * k
     # scritte: su ciascun lato si leggono da sinistra a destra
     im = Image.new("L", (W, H)); d = ImageDraw.Draw(im)
@@ -112,13 +112,8 @@ for v in (1, -1):
         else: tinta(f, (17, 18, 20))
         ril += (f - q) * .3
         vet = np.maximum(vet, q); ril -= q * .25
-    alto = np.clip((yy - py(Y(600))) / (py(Y(760)) - py(Y(600))), 0, 1); luce = vet * (.25 + .75 * alto) * np.where(xx < px(X(830)), 1, .55)
-    # montanti dentro la cabina e sagome dei sedili: il vetro non è una macchia piatta
-    dentro = np.zeros((H, W), np.float32)
-    for p_ in ([(700, 745), (706, 690), (716, 668), (735, 664), (748, 676), (752, 745)], [(722, 664), (720, 645), (729, 634), (741, 637), (745, 650), (740, 664)], *[[(a, 745), (a + 3, 678), (a + 14, 668), (a + 34, 668), (a + 42, 680), (a + 42, 745)] for a in (890, 958, 1030)]): dentro = np.maximum(dentro, poli(p_, .03))
-    luce *= 1 - .75 * dentro
     # telaio bianco che divide in due il finestrino scorrevole
-    q = linea([(985, 630), (981, 736)], .03); tinta(q, (190, 192, 188)); vet *= 1 - q; luce *= 1 - q
+    q = linea([(985, 630), (981, 736)], .03); tinta(q, (190, 192, 188)); vet *= 1 - q
     # EAPS: rete dorata a nido d'ape, dietro il vano nero che si vede dalle aperture del guscio
     tinta(poli([(1294, 470), (1382, 470), (1382, 576), (1294, 576)], .01), (9, 9, 9)); q = poli([(1226, 470), (1294, 470), (1294, 578), (1226, 578)], .005); passo_ = .021; aa, bb = xx / S / passo_, yy / S / passo_ * 1.155; esa = np.minimum(np.hypot((aa + .5 * (np.floor(bb) % 2)) % 1 - .5, (bb % 1 - .5) * .87), 1)
     buco = np.clip((.40 - esa) * 7, 0, 1); tinta(q, (142, 108, 52)); tinta(q * buco, (34, 25, 13)); ril -= q * (.1 + .4 * buco)
@@ -126,25 +121,24 @@ for v in (1, -1):
     for p_, r in ((CABINA, .09), (DIETRO, .08), (PORTA1, .08)): tinta(np.clip(poli(p_, r, .047) - poli(p_, r, .036), 0, 1), (150, 147, 128), .55)
     el_ = lambda x, y, a, b, e=1: [(x + a * np.sign(np.cos(t)) * abs(np.cos(t)) ** e, y + b * np.sign(np.sin(t)) * abs(np.sin(t)) ** e) for t in np.linspace(0, 2 * np.pi, 28, endpoint=False)]
     for q in (linea(el_(757, 672, 15, 13, .5), .011, True), linea(el_(716, 714, 8, 8), .012, True)): tinta(q, (150, 151, 145)); vet *= 1 - q
-    lati[v] = [col, ril, vet, luce]
+    lati[v] = [col, ril, vet]
 TW, TH = 4096, 2048; SC = (2.76, 2.25, .63)   # centro della bocca di scarico, dalla 3-vista
 iu, iv = np.meshgrid(np.linspace(0, NU - 1, TW), np.linspace(0, NV, TH)); pr = lambda k: map_coordinates(G[..., k], [iu, iv], order=1); gx, gy, gz = pr(0), pr(1), pr(2); ny = map_coordinates(GN[..., 1], [iu, iv], order=1)
 cc = [(3.2 - gy) * S, (gx + 4.35) * S]; prendi = lambda a: np.where(gz >= 0, map_coordinates(lati[1][a] if a else 0, cc, order=1), map_coordinates(lati[-1][a], cc, order=1))
-col = np.stack([np.where(gz >= 0, map_coordinates(lati[1][0][..., j], cc, order=1), map_coordinates(lati[-1][0][..., j], cc, order=1)) for j in range(3)], -1); ril, vet, luce = prendi(1), prendi(2), prendi(3)
+col = np.stack([np.where(gz >= 0, map_coordinates(lati[1][0][..., j], cc, order=1), map_coordinates(lati[-1][0][..., j], cc, order=1)) for j in range(3)], -1); ril, vet = prendi(1), prendi(2)
 dol = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1); az = np.abs(gz)
 # ciò che in vista di lato non si distingue: montante centrale, limiti interni dei vetri alti e bassi, ventre
 para = map_coordinates(poli(PARA, .05), cc, order=1); sopra = map_coordinates(poli(SOPRA, .06, .035), cc, order=1); mento = map_coordinates(poli(MENTO, .07, .06), cc, order=1)
 taglio = (1 - dol(.034, .04, az)) * para; lim = .30 + .18 * dol(-2.2, -1.6, gx); fs = (1 - dol(lim, lim + .008, az)) * sopra; fm = (1 - dol(.30, .308, az)) * mento
-bian = np.array([92, 86, 66.]); col = col * (1 - (fs + fm)[..., None].clip(0, 1)) + bian * (fs + fm)[..., None].clip(0, 1); togli = np.maximum.reduce([taglio, fs, fm]); vet *= 1 - togli; luce *= 1 - togli; ril = ril * (1 - togli) + .6 * togli
+bian = np.array([92, 86, 66.]); col = col * (1 - (fs + fm)[..., None].clip(0, 1)) + bian * (fs + fm)[..., None].clip(0, 1); togli = np.maximum.reduce([taglio, fs, fm]); vet *= 1 - togli; ril = ril * (1 - togli) + .6 * togli
 col = np.where((vet > .02)[..., None], col * (1 - vet[..., None]) + np.array([9, 11, 14]) * vet[..., None], col)
 # spigoli tondi dei due vetri accanto al montante, rivetti del telaio e del montante, foro degli scarichi
-sp_ = np.hypot(np.maximum(np.maximum(-2.955 - gx, gx + 2.375), 0), np.maximum(.115 - az, 0)); ang = np.clip((sp_ - .08) * 300, 0, 1) * (az < .3) * (np.maximum(-2.955 - gx, gx + 2.375) > 0) * vet * (gx < -2.2); vet *= 1 - ang; luce *= 1 - ang; col = col * (1 - ang[..., None]) + np.array([15, 15, 16]) * ang[..., None]
 mont = (gx > -3.06) & (gx < -2.25); d_ = np.hypot((gx % .055) - .0275, az - .017); r_ = np.clip((.0065 - d_) * 500, 0, 1) * mont; pst = (1 - dol(.026, .030, az)) * mont; col = col * (1 - pst[..., None]) + np.array([58, 55, 44]) * pst[..., None]; col = col * (1 - r_[..., None]) + np.array([112, 108, 92]) * r_[..., None]; ril += .1 * r_
 rt = Image.new("L", (W, H)); d = ImageDraw.Draw(rt); cn = max(cv2.findContours((poli(PARA, .05, .034) > .5).astype("u1"), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0]
 for x_, y_ in cn[::int(.055 * S)]: d.ellipse((x_ - 2, y_ - 2, x_ + 2, y_ + 2), fill=255)
 r_ = map_coordinates(np.asarray(rt).astype(np.float32) / 255, cc, order=1) * (az > .05); col = col * (1 - r_[..., None]) + np.array([112, 108, 92]) * r_[..., None]
 sotto = dol(.55, .95, -ny); col *= (1 - .06 * sotto * (1 - vet))[..., None]; foro = np.clip((.95 - np.hypot((gx - SC[0]) / .28, (gy - SC[1] + .32 * (gx - SC[0])) / .165)) * 20, 0, 1) * (az > .2); col *= 1 - foro[..., None] * .95
-ril = gaussian_filter(ril, 1.6); Image.fromarray((np.stack([ril, vet, luce], -1) * 255).clip(0, 255).astype("u1")).resize((2048, 1024), Image.LANCZOS).save(QUI / "maschera.png", optimize=True)
+ril = gaussian_filter(ril, 1.6); Image.fromarray((np.stack([ril, vet, vet * 0], -1) * 255).clip(0, 255).astype("u1")).resize((2048, 1024), Image.LANCZOS).save(QUI / "maschera.png", optimize=True)
 
 # ---------- pezzi ----------
 pezzi = {"corpo": [], "nr": [], "tr": []}
