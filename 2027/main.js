@@ -36,11 +36,11 @@ const LUNA = V(-46, 34, 14)
 { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 48), new THREE.ShaderMaterial({ side: 1, uniforms: { l: { value: LUNA.clone().normalize() } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;uniform vec3 l;
     void main(){vec3 d=normalize(p);float a=atan(d.z,d.x),m=.16+.07*sin(a*3.+1.)+.05*sin(a*7.)+.02*sin(a*19.);vec3 c=mix(vec3(.09,.13,.25),vec3(.02,.03,.075),smoothstep(0.,.8,d.y));
     c=mix(vec3(.2,.25,.37)*(.75+.35*sin(a*23.+d.y*30.)),c,smoothstep(m-.01,m+.01,d.y));c=mix(c,vec3(.015,.025,.035),smoothstep(.07,.05,d.y)*(.6+.4*sin(a*60.)));c=mix(c,vec3(.27,.33,.48),smoothstep(-.02,-.07,d.y));
-    float k=dot(d,l);c+=vec3(.75,.88,1.2)*(smoothstep(.965,.985,k)*9.+.5*smoothstep(.6,1.,k));vec3 h=normalize(vec3(.67,.03,-.74));c+=vec3(1.,.55,.2)*(smoothstep(.975,.982,dot(d,h))*3.+.25*smoothstep(.7,1.,dot(d,h)));gl_FragColor=vec4(c,1.);}` })))
+    float k=dot(d,l);c+=vec3(.75,.88,1.2)*(smoothstep(.965,.985,k)*9.+.5*smoothstep(.6,1.,k));vec3 h=normalize(vec3(.67,.03,-.74));c+=vec3(1.,.8,.6)*(smoothstep(.975,.982,dot(d,h))*1.4+.1*smoothstep(.7,1.,dot(d,h)));gl_FragColor=vec4(c,1.);}` })))
   const p = new THREE.PMREMGenerator(ren); sc.environment = p.fromScene(s, .012).texture; sc.environmentIntensity = .8 }
 const luna = new THREE.DirectionalLight('#bcd2ff', 2.7); luna.position.copy(LUNA); luna.castShadow = true; luna.shadow.mapSize.set(2048, 2048); luna.shadow.bias = -.0015; luna.shadow.normalBias = .03; luna.shadow.radius = 3
 Object.assign(luna.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 150 })
-const caldo = new THREE.DirectionalLight('#ffcf9c', .55); caldo.position.set(-16, 7, 20)
+const caldo = new THREE.DirectionalLight('#ffe4c8', .4); caldo.position.set(-16, 7, 20)
 const lampo = new THREE.DirectionalLight('#ffd9a0', 0); lampo.position.set(0, 60, -60)
 const cielo = new THREE.HemisphereLight('#5f86c4', '#2f3f58', .42); sc.add(luna, luna.target, caldo, lampo, cielo)
 const M = (color, roughness = .8, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra })
@@ -78,7 +78,7 @@ const HX = 33, HZ = -36
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
   // neve e roccia per pixel: pendenza dettagliata dalla trama, luccichio vicino, chiarore caldo di hangar e lampade
-  const monti = tex('monti.jpg?v=6'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
+  const monti = tex('monti.jpg?v=7'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
     s.vertexShader = 'varying vec3 wp,wn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;wn=normal;')
     s.fragmentShader = 'varying vec3 wp,wn;uniform sampler2D rum,mon;uniform vec3 hg;float roccia,omb;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       float dist=length(cameraPosition-wp),lont=smoothstep(200.,430.,length(wp.xz));vec4 r1=texture2D(rum,wp.xz*.0045),r2=texture2D(rum,wp.xz*.019),r3=texture2D(rum,wp.xz*.09),r4=texture2D(rum,wp.xz*.42),rv=texture2D(rum,vec2(wp.x+wp.z,wp.y*1.7)*.012);
@@ -157,9 +157,9 @@ const NP = 620, polvere = punti(NP, puntiMat(NEBBIA)), pv = new Float32Array(NP 
 // ---------- elicottero ----------
 const eli = new THREE.Group(), nr = new THREE.Group(), tr = new THREE.Group(), PR = [7.49, 3.44, 0]; eli.rotation.order = 'YZX'; tr.position.set(...PR); eli.add(nr, tr); sc.add(eli)
 const coni = { value: -1 }
-const CHIARO = new THREE.Color(1.75, 1.8, 1.52) // di notte la livrea vera sparirebbe contro il bosco
-const cabina = { value: 0 }, maschera = tex('maschera.png?v=6') // R rilievo, G vetro, B luce di cabina
-const pelleM = M(CHIARO, .55, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=6', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); pelleM.onBeforeCompile = s => { s.uniforms.cab = cabina
+const CHIARO = new THREE.Color(1.5, 1.53, 1.3) // di notte la livrea vera sparirebbe contro il bosco
+const cabina = { value: 0 }, maschera = tex('maschera.png?v=7') // R rilievo, G vetro, B luce di cabina
+const pelleM = M(CHIARO, .43, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=7', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); pelleM.onBeforeCompile = s => { s.uniforms.cab = cabina
   s.vertexShader = 'varying vec3 vL,vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;vO=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;')
   s.fragmentShader = `uniform float cab;varying vec3 vL,vO;
 // dietro i vetri c'è davvero la cabina: raggio contro sagome semplici (equipaggio, sedili, cruscotto) e contro le pareti
@@ -172,13 +172,13 @@ vec3 interno(vec3 o,vec3 d){vec3 A=vec3(-3.05,.68,-1.),B=vec3(1.35,2.15,1.);o=cl
   float t0=tI;for(float s=-1.;s<2.;s+=2.){float z=s*.43;el(o,d,vec3(-1.68,1.36,z),vec3(.09,.46,.24),vec3(.05));el(o,d,vec3(-1.86,1.3,z),vec3(.15,.3,.23),vec3(.17,.19,.12));el(o,d,vec3(-1.98,1.36,z+.24),vec3(.24,.07,.06),vec3(.17,.19,.12));el(o,d,vec3(-2.15,1.02,z),vec3(.34,.1,.17),vec3(.15,.17,.11));float u=tI;el(o,d,vec3(-1.95,1.72,z),vec3(.145,.15,.125),vec3(.42,.42,.38));if(tI<u&&nI.x<-.35&&nI.y<.45&&nI.y>-.35)cI=vec3(.03);}
   for(float k=0.;k<4.;k++){vec2 c=vec2(k<2.?-.45:.35,mod(k,2.)*.9-.45);el(o,d,vec3(c.x,1.28,c.y),vec3(.08,.42,.24),vec3(.13,.12,.10));}
   el(o,d,vec3(-2.78,1.12,0.),vec3(.2,.24,.8),vec3(.025));
-  q=o+d*tI;if(tI<t0)f=0.;vec3 l=vec3(-.6,1.95,0.)-q;float L=dot(l,l);vec3 c=cI*(vec3(1.,.72,.42)*.75*max(dot(nI,l)/sqrt(L),.12)/(.35+L)+vec3(.10,.15,.26)*(.55+.45*nI.y)+vec3(.05,.3,.34)*max(-nI.x,0.)*smoothstep(-1.4,-2.4,q.x))*cab;
-  if(tI<t0&&q.x<-2.55&&nI.x>.35){vec2 g=vec2(fract((q.z+.8)/.32),q.y);c+=vec3(.05,.42,.46)*ret(g,vec4(.14,1.03,.86,1.24))*(.6+.4*sin(q.y*150.))*cab;}
+  q=o+d*tI;if(tI<t0)f=0.;vec3 l=vec3(-.6,1.95,0.)-q;float L=dot(l,l);vec3 c=cI*(vec3(1.,.72,.42)*.75*max(dot(nI,l)/sqrt(L),.12)/(.35+L)+vec3(.10,.15,.26)*(.55+.45*nI.y)+vec3(.03,.09,.11)*max(-nI.x,0.)*smoothstep(-1.4,-2.4,q.x))*cab;
+  if(tI<t0&&q.x<-2.55&&nI.x>.35){vec2 g=vec2(fract((q.z+.8)/.32),q.y);c+=vec3(.04,.26,.30)*ret(g,vec4(.2,1.06,.8,1.2))*(.6+.4*sin(q.y*150.))*cab;}
   return mix(c,mix(vec3(.085,.11,.19),vec3(.02,.03,.07),smoothstep(1.3,1.9,q.y)),f);}
-` + s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2+(.09-dot(texture2D(map,vMapUv).rgb,vec3(.333)))*1.6,.07,mk.g);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mk.g>.02){vec3 dI=normalize(vL-vO);totalEmissiveRadiance+=interno(vL,dI)*mk.g*.85;}') }
-const pezziM = M(CHIARO, .55, { envMapIntensity: 1.25, side: 2, vertexColors: true, metalness: .05 }), paleM = M(CHIARO, .45, { envMapIntensity: 1.1, side: 2, vertexColors: true, metalness: .1 }), codaM = pezziM.clone()
+` + s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2,.07,mk.g);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mk.g>.02){vec3 dI=normalize(vL-vO);totalEmissiveRadiance+=interno(vL,dI)*mk.g*.7;}') }
+const pezziM = M(CHIARO, .43, { envMapIntensity: 1.25, side: 2, vertexColors: true, metalness: .05 }), paleM = M(CHIARO, .45, { envMapIntensity: 1.1, side: 2, vertexColors: true, metalness: .1 }), codaM = pezziM.clone()
 paleM.onBeforeCompile = s => { s.uniforms.coni = coni; s.vertexShader = 'uniform float coni;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat rr=length(transformed.xz);transformed.y+=coni*rr*rr*.011;') }
-async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=6')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
+async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=7')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
   const a = (k, T) => new T(dati, h[k][0], h[k][1])
   const mesh = (k, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a(k + 'P', Int16Array), v => v * 10 / 32767), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(a(k + 'N', Int8Array), v => v / 127), 3)); g.setIndex(new THREE.BufferAttribute(a(k + 'I', Uint16Array).slice(), 1))
     if (k == 'pelle') g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(a('pelleE', Uint16Array), v => v / 65535), 2)); else g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(a(k + 'E', Uint8Array), v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }), 3))
@@ -196,7 +196,7 @@ fascio.position.copy(faro.position); fascio.quaternion.setFromUnitVectors(V(0, -
 
 // ---------- «2027» da scrivere in volo ----------
 const ZS = -30
-const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=6')
+const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=7')
 const oro = { s: { value: -1 }, t: { value: 0 }, acc: { value: 0 }, lam: { value: new THREE.Color(0) } }; let lettere = []
 let via = [], LUNGO = 0, scritta, TP = [], centro = V(0, 50, ZS), larga = false, SW = 0, SH = 0, buon
 function componi() { larga = innerWidth / innerHeight > .95; const h = larga ? 23 : 24.5, gap = larga ? 1.2 : .6, base = larga ? 27 : 23, riga = h + (larga ? 4.5 : 2.5), q = h * 512 / 400, l = k => CIFRE[k].l * h, righe = larga ? ['2027'] : ['20', '27'], amp = t => [...t].reduce((a, k) => a + l(k), 0) + gap * (t.length - 1); SW = Math.max(...righe.map(amp)); SH = larga ? h : h + riga; via = []; LUNGO = 0; const inizi = []

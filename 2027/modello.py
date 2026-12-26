@@ -2,6 +2,7 @@
 Scrive uh169d.bin (gzip: intestazione JSON + matrici), pelle.jpg (colore), maschera.png (R rilievo, G vetro, B luce di cabina).
 Uso: python modello.py    Assi: muso -x, alto +y, lato destro -z."""
 import gzip, json, re, struct
+from scipy.interpolate import LinearNDInterpolator
 from functools import lru_cache
 from pathlib import Path
 import cv2, numpy as np
@@ -29,9 +30,9 @@ fine_ = lambda v: np.interp(XA + LM, xs, v); muso = xs < XA + LM
 top, bot, lar = (np.where(muso, b + (np.maximum if s_ > 0 else np.minimum)(v - b, (fine_(v) - b) * ell(xs) * .97), v) if s_ else v for v, b, s_ in ((top, c0, 1), (bot, c0, -1), (lar, 0, 1)))
 top, bot, lar = (np.where(muso, b + (v - b) * np.minimum(1, ell(XA + (xs - XA) * 4)), v) for v, b in ((top, c0), (bot, c0), (lar, 0))); km = np.exp(-((xs - XA - LM) / .1) ** 2); top, bot, lar = (v * (1 - km) + g(v, .06) * km for v in (top, bot, lar))
 coda = np.sqrt(np.clip((XB - xs) / .1, 0, 1)); m = (top + bot) / 2; top = m + (top - m) * coda; bot = m + (bot - m) * coda; lar = lar * coda
-kq = pch(xs, [(-4.3, .5), (-3.2, .46), (-2.2, .36), (-1.2, .33), (1.6, .33), (3.2, .47), (5, .5), (7.7, .5)])
+kq = pch(xs, [(-4.3, .5), (-3.85, .5), (-3.1, .54), (-2.6, .42), (-2.2, .36), (-1.2, .33), (1.6, .33), (3.2, .47), (5, .5), (7.7, .5)])
 nu = pch(xs, [(-4.3, 2.05), (-3.2, 2.25), (-2.4, 2.75), (-1.2, 2.8), (1.8, 2.75), (3.2, 2.35), (7.7, 2.2)])
-nd = pch(xs, [(-4.3, 2.05), (-3.3, 2.7), (-2.2, 4.2), (1.0, 4.4), (2.4, 3.2), (3.3, 2.5), (7.7, 2.2)])
+nd = pch(xs, [(-4.3, 2.05), (-3.3, 2.25), (-2.8, 2.9), (-2.2, 4.2), (1.0, 4.4), (2.4, 3.2), (3.3, 2.5), (7.7, 2.2)])
 NV = 512
 def sezioni(sx):
     """Per ogni stazione metà sezione (z>=0) da cima a ventre, a passi uguali di arco."""
@@ -87,18 +88,18 @@ for v in (1, -1):
     for r, c_ in ((.165, (150, 28, 32)), (.11, (158, 158, 152)), (.055, (14, 104, 62))): r *= S * 2; ImageDraw.Draw(im).ellipse((cx - r, cy - r, cx + r, cy + r), fill=c_)
     r = .165 * S * 2; ImageDraw.Draw(al).ellipse((cx - r, cy - r, cx + r, cy + r), fill=255); m = np.asarray(al.resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255; col[:] = col * (1 - m) + np.asarray(im.resize((W, H), Image.LANCZOS)).astype(np.float32) * m
     # giunti, sportelli, guide, rivetti
-    giunti = [bordo([(637, 790), (716, 600), (808, 598), (788, 818), (655, 809)], .08), bordo([(853, 598), (1130, 598), (1112, 826), (832, 826)], .03), bordo([(1390, 622), (1531, 622), (1531, 746), (1392, 758)], .05), bordo([(1226, 476), (1290, 476), (1287, 576), (1224, 573)], .02, .01),
+    giunti = [bordo([(637, 790), (716, 600), (808, 598), (788, 818), (655, 809)], .08), bordo([(853, 598), (1130, 598), (1112, 826), (832, 826)], .03), bordo([(1390, 622), (1531, 622), (1531, 746), (1392, 758)], .05),
       linea([(805, 540), (807, 564), (1163, 564), (1245, 587), (1378, 587), (1384, 478)]), linea([(1168, 470), (1163, 564)]), linea([(1600, 530), (1600, 750)], .009), linea([(1988, 540), (1988, 690)]), linea([(1603, 590), (1990, 593)], .005), linea([(500, 690), (478, 845)], .007), linea([(1010, 470), (1006, 564)], .005), linea([(1130, 640), (1128, 830)], .005), linea([(1112, 826), (1390, 826), (1600, 752)], .005), linea([(1460, 590), (1385, 640), (1385, 800)], .004)]
-    for q in giunti: tinta(q, (42, 42, 36), .8); ril -= q * .35
+    for q in giunti: tinta(q, (46, 44, 35), .7); ril -= q * .35
     for q in (linea([(1128, 603), (1405, 603)], .035), linea([(840, 822), (1240, 814)], .028)): tinta(q, (56, 57, 50), .9); ril -= q * .25
     riv = Image.new("L", (W, H)); d = ImageDraw.Draw(riv)
     for A, B_ in (((1606, 548), (1606, 742)), ((1594, 545), (1594, 745)), ((1982, 556), (1982, 688)), ((1996, 556), (1996, 686)), ((1610, 584), (1980, 587)), ((484, 716), (466, 835)), ((812, 570), (1160, 570)), ((1240, 594), (1380, 594)), ((840, 835), (1370, 835))):
         A, B_ = np.array([px(X(A[0])), py(Y(A[1]))]), np.array([px(X(B_[0])), py(Y(B_[1]))]); n = int(np.hypot(*(B_ - A)) / (.045 * S))
         for t in np.linspace(0, 1, n): x_, y_ = A + (B_ - A) * t; d.ellipse((x_ - 1.6, y_ - 1.6, x_ + 1.6, y_ + 1.6), fill=255)
-    riv = np.asarray(riv).astype(np.float32) / 255; tinta(riv, (134, 132, 114), .5); ril += riv * .12
+    riv = np.asarray(riv).astype(np.float32) / 255; tinta(riv, (116, 110, 88), .45); ril += riv * .12
     # sfiati del cofano, tappo dell'antincendio, luce
-    for i in range(3): q = poli([(846 + i * 17, 552), (858 + i * 17, 524), (866 + i * 17, 524), (854 + i * 17, 552)], .012); tinta(q, (26, 27, 30)); ril -= q * .4
-    for i in range(4): q = poli([(1310, 500 + i * 17), (1362, 500 + i * 17), (1362, 509 + i * 17), (1310, 509 + i * 17)], .01); tinta(q, (40, 42, 46)); ril -= q * .35
+    for i in range(2): q = poli([(858 + i * 15, 556), (866 + i * 15, 522), (872 + i * 15, 522), (864 + i * 15, 556)], .016); tinta(q, (26, 27, 30)); ril -= q * .4
+    q = poli([(1283, 640), (1291, 640), (1289, 728), (1281, 728)], .02); tinta(q, (14, 14, 14)); ril -= q * .4; tinta(poli([(1272, 728), (1291, 728), (1291, 734), (1272, 734)], .01), (176, 176, 166)); q = poli([(1338, 770), (1343, 758), (1350, 758), (1355, 770)], .02); tinta(q, (14, 14, 14)); ril -= q * .4
     yy, xx = np.mgrid[0:H, 0:W]; rr = np.hypot(xx - px(X(1278)), yy - py(Y(648))) / S; anel = lambda a, b: np.clip((rr - a) * S, 0, 1) * np.clip((b - rr) * S, 0, 1); tinta(anel(-1, .085), (60, 62, 66)); tinta(anel(-1, .075), (190, 190, 182)); tinta(anel(-1, .045), (178, 34, 34))
     # antiriflesso e contorni neri
     tinta(poli(NERO, .06), (44, 42, 34)); tinta(gaussian_filter(np.clip((X(560) - (np.mgrid[0:H, 0:W][1] / S - 4.35)) * 40, 0, 1).astype(np.float32), 5), (34, 34, 31), .93); tinta(poli(MENTO, .06, .045), (40, 41, 37))
@@ -106,7 +107,10 @@ for v in (1, -1):
     vetr = [(PARA, .05), (SOPRA, .06), (MENTO, .07), (PORTA1, .08), (BASSO, .05), (CABINA, .09), (DIETRO, .08)]
     for p_, r in vetr:
         f, q = poli(p_, r, .03), poli(p_, r); 
-        if p_ is not PARA: tinta(f, (17, 18, 20)); ril += (f - q) * .3
+        if p_ is DIETRO: f = q
+        elif p_ is PARA: tinta(poli(p_, r, .055), (60, 57, 45)); tinta(np.clip(poli(p_, r, .012), 0, 1), (15, 15, 16)); f = poli(p_, r, .05)
+        else: tinta(f, (17, 18, 20))
+        ril += (f - q) * .3
         vet = np.maximum(vet, q); ril -= q * .25
     alto = np.clip((yy - py(Y(600))) / (py(Y(760)) - py(Y(600))), 0, 1); luce = vet * (.25 + .75 * alto) * np.where(xx < px(X(830)), 1, .55)
     # montanti dentro la cabina e sagome dei sedili: il vetro non è una macchia piatta
@@ -115,17 +119,15 @@ for v in (1, -1):
     luce *= 1 - .75 * dentro
     # telaio bianco che divide in due il finestrino scorrevole
     q = linea([(985, 630), (981, 736)], .03); tinta(q, (190, 192, 188)); vet *= 1 - q; luce *= 1 - q
-    q = poli(PRESA, .02); lam = .5 + .5 * np.sin((yy + xx * .0) / S * 2 * np.pi / .045); tinta(q, (13, 13, 13)); rete = q * np.clip((px(X(1266)) - xx) / 4, 0, 1); tr_ = np.clip(np.sin(xx / S * 2 * np.pi / .022) * np.sin(yy / S * 2 * np.pi / .022) * 2 + .5, 0, 1); tinta(rete, (104, 80, 42)); tinta(rete * tr_, (52, 40, 24)); col += (q * (1 - rete) * lam * 22)[..., None]; ril -= q * (.55 - .3 * lam)
-    rc = np.random.default_rng(11 + v); cola = cv2.resize(gaussian_filter(rc.normal(size=(H // 4, W // 4)), (26, .8)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); mac = cv2.resize(gaussian_filter(rc.normal(size=(H // 8, W // 8)), (9, 16)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); cola = np.clip(cola / cola.std() - .9, 0, 1) * np.clip(mac / mac.std() + .35, 0, 1) * (1 - np.clip(vet * 3, 0, 1))
-    tinta(cola, (40, 37, 27), .62); ril -= cola * .04
+    # EAPS: rete dorata a nido d'ape, dietro il vano nero che si vede dalle aperture del guscio
+    tinta(poli([(1294, 470), (1382, 470), (1382, 576), (1294, 576)], .01), (9, 9, 9)); q = poli([(1226, 470), (1294, 470), (1294, 578), (1226, 578)], .005); passo_ = .021; aa, bb = xx / S / passo_, yy / S / passo_ * 1.155; esa = np.minimum(np.hypot((aa + .5 * (np.floor(bb) % 2)) % 1 - .5, (bb % 1 - .5) * .87), 1)
+    buco = np.clip((.40 - esa) * 7, 0, 1); tinta(q, (142, 108, 52)); tinta(q * buco, (34, 25, 13)); ril -= q * (.1 + .4 * buco)
     # finestrini: filo chiaro della cornice; porta pilota: sportellino e presa d'aria nel vetro
     for p_, r in ((CABINA, .09), (DIETRO, .08), (PORTA1, .08)): tinta(np.clip(poli(p_, r, .047) - poli(p_, r, .036), 0, 1), (150, 147, 128), .55)
-    el_ = lambda x, y, a, b: [(x + a * np.cos(t), y + b * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 28, endpoint=False)]
-    for q in (linea(el_(757, 672, 15, 11), .012, True), linea(el_(716, 714, 8, 8), .012, True)): tinta(q, (165, 166, 160)); vet *= 1 - q
-    # fuliggine leggera dietro lo scarico e sporco verso il ventre
-    fu = np.exp(-((xx - px(3.35)) / (.75 * S)) ** 2 - ((yy - py(2.2)) / (.17 * S)) ** 2) * (xx > px(2.6)); tinta(gaussian_filter(fu.astype(np.float32), 9), (40, 38, 34), .5)
+    el_ = lambda x, y, a, b, e=1: [(x + a * np.sign(np.cos(t)) * abs(np.cos(t)) ** e, y + b * np.sign(np.sin(t)) * abs(np.sin(t)) ** e) for t in np.linspace(0, 2 * np.pi, 28, endpoint=False)]
+    for q in (linea(el_(757, 672, 15, 13, .5), .011, True), linea(el_(716, 714, 8, 8), .012, True)): tinta(q, (150, 151, 145)); vet *= 1 - q
     lati[v] = [col, ril, vet, luce]
-TW, TH = 4096, 2048
+TW, TH = 4096, 2048; SC = (2.76, 2.25, .63)   # centro della bocca di scarico, dalla 3-vista
 iu, iv = np.meshgrid(np.linspace(0, NU - 1, TW), np.linspace(0, NV, TH)); pr = lambda k: map_coordinates(G[..., k], [iu, iv], order=1); gx, gy, gz = pr(0), pr(1), pr(2); ny = map_coordinates(GN[..., 1], [iu, iv], order=1)
 cc = [(3.2 - gy) * S, (gx + 4.35) * S]; prendi = lambda a: np.where(gz >= 0, map_coordinates(lati[1][a] if a else 0, cc, order=1), map_coordinates(lati[-1][a], cc, order=1))
 col = np.stack([np.where(gz >= 0, map_coordinates(lati[1][0][..., j], cc, order=1), map_coordinates(lati[-1][0][..., j], cc, order=1)) for j in range(3)], -1); ril, vet, luce = prendi(1), prendi(2), prendi(3)
@@ -135,13 +137,19 @@ para = map_coordinates(poli(PARA, .05), cc, order=1); sopra = map_coordinates(po
 taglio = (1 - dol(.034, .04, az)) * para; lim = .30 + .18 * dol(-2.2, -1.6, gx); fs = (1 - dol(lim, lim + .008, az)) * sopra; fm = (1 - dol(.30, .308, az)) * mento
 bian = np.array([92, 86, 66.]); col = col * (1 - (fs + fm)[..., None].clip(0, 1)) + bian * (fs + fm)[..., None].clip(0, 1); togli = np.maximum.reduce([taglio, fs, fm]); vet *= 1 - togli; luce *= 1 - togli; ril = ril * (1 - togli) + .6 * togli
 col = np.where((vet > .02)[..., None], col * (1 - vet[..., None]) + np.array([9, 11, 14]) * vet[..., None], col)
-sotto = dol(.55, .95, -ny); rng = np.random.default_rng(7); sporco = gaussian_filter(rng.normal(size=(TH // 4, TW // 4)), (3, 26)); sporco = cv2.resize((sporco / sporco.std()).astype(np.float32), (TW, TH)); col *= (1 - .10 * sotto - .024 * sporco * (1 - vet))[..., None]
+# spigoli tondi dei due vetri accanto al montante, rivetti del telaio e del montante, foro degli scarichi
+sp_ = np.hypot(np.maximum(np.maximum(-2.955 - gx, gx + 2.375), 0), np.maximum(.115 - az, 0)); ang = np.clip((sp_ - .08) * 300, 0, 1) * (az < .3) * (np.maximum(-2.955 - gx, gx + 2.375) > 0) * vet * (gx < -2.2); vet *= 1 - ang; luce *= 1 - ang; col = col * (1 - ang[..., None]) + np.array([15, 15, 16]) * ang[..., None]
+mont = (gx > -3.06) & (gx < -2.25); d_ = np.hypot((gx % .055) - .0275, az - .017); r_ = np.clip((.0065 - d_) * 500, 0, 1) * mont; pst = (1 - dol(.026, .030, az)) * mont; col = col * (1 - pst[..., None]) + np.array([58, 55, 44]) * pst[..., None]; col = col * (1 - r_[..., None]) + np.array([112, 108, 92]) * r_[..., None]; ril += .1 * r_
+rt = Image.new("L", (W, H)); d = ImageDraw.Draw(rt); cn = max(cv2.findContours((poli(PARA, .05, .034) > .5).astype("u1"), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0]
+for x_, y_ in cn[::int(.055 * S)]: d.ellipse((x_ - 2, y_ - 2, x_ + 2, y_ + 2), fill=255)
+r_ = map_coordinates(np.asarray(rt).astype(np.float32) / 255, cc, order=1) * (az > .05); col = col * (1 - r_[..., None]) + np.array([112, 108, 92]) * r_[..., None]
+sotto = dol(.55, .95, -ny); col *= (1 - .06 * sotto * (1 - vet))[..., None]; foro = np.clip((.95 - np.hypot((gx - SC[0]) / .28, (gy - SC[1] + .32 * (gx - SC[0])) / .165)) * 20, 0, 1) * (az > .2); col *= 1 - foro[..., None] * .95
 ril = gaussian_filter(ril, 1.6); Image.fromarray((np.stack([ril, vet, luce], -1) * 255).clip(0, 255).astype("u1")).resize((2048, 1024), Image.LANCZOS).save(QUI / "maschera.png", optimize=True)
 
 # ---------- pezzi ----------
 pezzi = {"corpo": [], "nr": [], "tr": []}
 OLIVA, NERO_, GRIGIO, FERRO, PALA = (92, 86, 66), (24, 25, 24), (92, 93, 88), (56, 57, 54), (50, 49, 42)
-def griglia(k, G, colore, chiudi_v=True, verso=None):
+def griglia(k, G, colore, chiudi_v=True, verso=None, via=None):
     """Superficie da una griglia (righe, colonne, 3) con normali lisce."""
     G = np.asarray(G, float); du = np.gradient(G, axis=0); dv = np.gradient(G, axis=1)
     if chiudi_v: dv[:, 0] = dv[:, -1] = (G[:, 1] - G[:, -2]) / 2
@@ -149,9 +157,11 @@ def griglia(k, G, colore, chiudi_v=True, verso=None):
     for i, j in ((0, 1), (-1, -2)):
         if (l[i] < 1e-7).any(): n[i] = n[j]
     n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+    if isinstance(verso, np.ndarray): verso = (n * verso).sum()
     if (verso if verso is not None else ((G - G.mean(1, keepdims=True)) * n).sum()) < 0: n = -n
-    r, c_ = G.shape[:2]; q = (np.arange(r - 1)[:, None] * c_ + np.arange(c_ - 1)).reshape(-1, 1); idx = np.hstack([q, q + 1, q + c_, q + 1, q + c_ + 1, q + c_]).reshape(-1, 3)
-    aggiungi(k, G.reshape(-1, 3), n.reshape(-1, 3), colore, idx)
+    r, c_ = G.shape[:2]; q = (np.arange(r - 1)[:, None] * c_ + np.arange(c_ - 1)).reshape(-1, 1); idx = np.hstack([q, q + 1, q + c_, q + 1, q + c_ + 1, q + c_])
+    if via is not None: idx = idx[~via.reshape(-1)]
+    idx = idx.reshape(-1, 3); aggiungi(k, G.reshape(-1, 3), n.reshape(-1, 3), colore, idx)
 def aggiungi(k, p, n, colore, idx):
     f = np.cross(p[idx[:, 1]] - p[idx[:, 0]], p[idx[:, 2]] - p[idx[:, 0]]); giro = (f * n[idx].sum(1)).sum(1) < 0; idx = idx.copy(); idx[giro] = idx[giro][:, ::-1]; buoni = np.linalg.norm(f, axis=1) > 1e-10
     colore = np.asarray(colore, float); pezzi[k].append((p, n, np.broadcast_to(colore, (len(p), 3)) if colore.ndim == 1 else colore.reshape(-1, 3), idx[buoni]))
@@ -184,19 +194,39 @@ def ala(k, stazioni, colore, sp=.12, n=15):
     t, y = profilo(n, sp, 0); G = np.array([np.asarray(a) + t[:, None] * np.asarray(c_) + y[:, None] * np.asarray(s) * np.linalg.norm(c_) for a, c_, s in stazioni]); griglia(k, G, colore); 
     for i, s in ((0, -1), (-1, 1)): disco(k, G[i], s * (np.asarray(stazioni[-1][0], float) - stazioni[0][0]) / np.linalg.norm(np.asarray(stazioni[-1][0], float) - stazioni[0][0]), colore)
 
-# carenatura del rotore: pinna stretta, fianchi quasi verticali, cima arrotondata
-cimap = lambda x: pch(x, [(-1.4, 2.93), (-.65, 3.0), (0, 3.03), (.66, 3.03), (1.3, 2.97), (1.95, 2.86)]); GP = []
-for h in np.r_[np.linspace(0, .9, 16), .9 + .1 * np.sin(np.linspace(.15, np.pi / 2, 9))]:
-    ro = max(0, (h - .9) / .1); s = 1 - .13 * (1 - np.sqrt(max(0, 1 - ro ** 2))); fl = .16 * max(0, 1 - h / .55) ** 2.5; xf = -1.32 + .72 * h - fl * .9 + (1 - s) * .8; xr = 1.93 - .05 * h - (1 - s) * .5; wm = (.455 - .10 * h + fl) * s
-    th = np.linspace(0, 2 * np.pi, 97); cx_ = np.cos(th); u = (1 - cx_) / 2; x = xf + (xr - xf) * u; w = wm * pch(u, [(0, 0), (.02, .27), (.08, .56), (.2, .87), (.36, 1), (.6, .86), (.85, .56), (.97, .46), (1, 0)]); y = 2.25 + (cimap(x) - 2.25) * h
-    GP.append(np.stack([x, y, w * np.sign(np.sin(th))], -1))
-GP = np.array(GP); griglia("corpo", GP, OLIVA); disco("corpo", GP[-1], (0, 1, 0), OLIVA)
-th = np.linspace(0, 2 * np.pi, 73)[:, None]; coll = lambda r, y: np.hstack([-.02 + 1.35 * r * np.cos(th), np.full_like(th, y), r * np.sin(th)])   # collare attorno all'albero
-griglia("corpo", np.array([coll(.33, 2.86), coll(.35, 2.98), coll(.42, 3.05), coll(.44, 3.065), coll(.43, 3.08), coll(.30, 3.075)]), OLIVA, verso=1); disco("corpo", coll(.30, 3.075), (0, 1, 0), NERO_)
-# scarichi: bocche ovali rivolte in fuori e indietro
+# carenatura del rotore: fianchi concavi, in cima un labbro sottile che sporge tutt'intorno e finisce a becco dietro
+cimap = lambda x: pch(x, [(-1.4, 2.97), (-.65, 3.01), (0, 3.03), (.66, 3.03), (1.3, 2.98), (2.1, 2.88)])
+def pinna(h, f, giu=0):
+    fl = .17 * max(0, 1 - h / .6) ** 2.4; xf = -1.30 + .62 * h ** .8 - fl * .9 - f; xr = 1.93 - .05 * h + f * 1.6; wm = .44 - .085 * h + fl + f
+    th = np.linspace(0, 2 * np.pi, 121); u = (1 - np.cos(th)) / 2; x = xf + (xr - xf) * u; w = wm * pch(u, [(0, 0), (.02, .27), (.08, .56), (.2, .87), (.36, 1), (.6, .88), (.85, .62), (.97, .54), (1, 0)])
+    return np.stack([x, 2.2 + (cimap(x) - 2.2) * h - giu, w * np.sign(np.sin(th))], -1)
+griglia("corpo", np.array([pinna(h, 0) for h in np.linspace(0, .93, 18)] + [pinna(.965, .018), pinna(.985, .05), pinna(.995, .085)]), OLIVA)
+griglia("corpo", np.array([pinna(.995, .085), pinna(1, .095), pinna(1.008, .092), pinna(1.012, .07)]), OLIVA, verso=1.); griglia("corpo", np.array([pinna(1.012, .07), pinna(1.0, .02), pinna(1.0, -.12)]), (62, 59, 47), verso=np.array([0, 1., 0])); disco("corpo", pinna(1.0, -.12), (0, 1, 0), NERO_)
+scatola("corpo", (1.90, 2.76, 0), (.03, .24, .34), NERO_); [scatola("corpo", (1.918, 2.67 + i * .045, 0), (.02, .014, .32), OLIVA) for i in range(5)]
+# EAPS: labbro tondo davanti, rete (sulla pelle) in mezzo, dietro il guscio con il vano di scarico delle polveri e le due feritoie
+YB = float(Y(580)); uu = np.unique(np.r_[np.linspace(0, 1, 45), .10, .46, .08, .40, .50, .84])
+def pelle(x, u, fuori, v):
+    f_ = (x - XA) / (XB - XA) * (NU - 1); i = int(f_); f_ -= i; r = G[i, :NV // 2 + 1] * (1 - f_) + G[i + 1, :NV // 2 + 1] * f_; m = GN[i, :NV // 2 + 1]; jb = np.interp(-YB, -r[:, 1], np.arange(len(r))); jm = int(r[:, 2].argmax()) + 1; jt = np.interp(.27, r[:jm, 2], np.arange(jm)); j = jb + (jt - jb) * np.asarray(u); w = np.array([1, 1, v])
+    pr_ = lambda A: np.stack([np.interp(j, np.arange(len(r)), A[:, k_]) for k_ in range(3)], -1); return (pr_(r) + pr_(m) * np.asarray(fuori)[..., None]) * w, pr_(m) * w
+def guscio(v, prof, buchi=()):
+    xx_ = [float(X(a)) for a, _ in prof]; bassa = lambda u: np.clip(u / .05, .0, 1) ** .5; q = [pelle(x, uu, o * bassa(uu), v) for x, (_, o) in zip(xx_, prof)]; xm = np.array([(prof[i][0] + prof[i + 1][0]) / 2 for i in range(len(prof) - 1)])[:, None]; um = ((uu[1:] + uu[:-1]) / 2)[None]
+    via = np.zeros((len(prof) - 1, len(uu) - 1), bool)
+    for a, b_, c_, d_ in buchi: via |= (xm > a) & (xm < b_) & (um > c_) & (um < d_)
+    griglia("corpo", np.array([a for a, _ in q]), OLIVA, False, np.array([b_ for _, b_ in q]), via)
 for v in (1, -1):
-    asse = np.array([.46, .24, .86 * v]); asse /= np.linalg.norm(asse); a = np.array([1, .0, -.86 * v]); a -= asse * (a @ asse); a /= np.linalg.norm(a); b = np.cross(asse, a); c0_ = np.array([2.50, 2.12, .56 * v]); th = np.linspace(0, 2 * np.pi, 49)[:, None]; o = lambda s, q: c0_ + asse * s + q * (.30 * np.cos(th) * a + .215 * np.sin(th) * b)
-    griglia("corpo", np.array([o(s, q) for s, q in ((-.30, 1.30), (-.05, 1.16), (.10, 1.06), (.2, 1.02), (.36, 1.0))]), OLIVA); griglia("corpo", np.array([o(.34, .96), o(.50, .99), o(.515, .975), o(.51, .945)]), (96, 72, 50)); G_ = np.array([o(s, q) for s, q in ((.51, .945), (.44, .93), (.34, .91), (.2, .88), (.02, .84))]); griglia("corpo", G_, np.repeat(np.array([(120, 76, 44), (104, 62, 36), (74, 44, 28), (36, 24, 18), (12, 10, 9)], float)[:, None], G_.shape[1], 1), verso=-1 if ((G_ - G_.mean(1, keepdims=True)) * 1).sum() >= 0 else 1); disco("corpo", o(.03, .85), asse, (7, 6, 6))
+    guscio(v, [(1160, -.004), (1168, .001), (1178, .008), (1188, .020), (1198, .036), (1207, .053), (1215, .066), (1222, .074), (1227, .075), (1231, .070), (1234, .058), (1235, .04), (1235.5, .01), (1235.6, -.02)], [(1200, 1208, .16, .34)])
+    guscio(v, [(1288, -.02), (1288.2, .02), (1289, .045), (1291, .055), (1296, .058), (1303, .058), (1304, .058), (1320, .058), (1337, .058), (1338, .058), (1345, .057), (1348, .050), (1350, .036), (1352, .052), (1354, .064), (1357, .068), (1358, .068), (1370, .066), (1371, .066), (1376, .056), (1382, .036), (1388, .012), (1394, -.006)], [(1304, 1337, .10, .46), (1358, 1370, .08, .40), (1358, 1370, .50, .84)])
+    for a, b_, c_, d_ in ((1302.5, 1338.5, .09, .47), (1306, 1334, .60, .84)): q = [(a, c_), (a, d_), (b_, d_), (b_, c_), (a, c_)]; tubo("corpo", np.vstack([pelle(float(X(a0 + (a1 - a0) * t)), u0 + (u1 - u0) * t, .060, v)[0] for (a0, u0), (a1, u1) in zip(q, q[1:]) for t in np.linspace(0, .92, 7)]), .0065, (70, 66, 52), 6)
+    x_ = np.linspace(X(1212), X(1352), 26); t = np.linspace(0, 1, 26); lg = .125 * np.clip(np.sin(np.pi * t ** .8), 0, 1) ** .6; b0, b1 = (np.array([(x, YB + y_ + .045 * (1 - t_) ** 6, (sul(x, YB, 1) + l_ - .02) * v) for x, l_, t_ in zip(x_, o, t)]) for y_, o in ((-.05, lg * 0), (0, lg)))
+    griglia("corpo", np.array([b0, b1]), OLIVA, False, np.tile([0, -1., .3 * v], (2, 26, 1))); tubo("corpo", b1, .017, OLIVA, 10); griglia("corpo", np.array([b0 + (0, .035, 0), b1]), NERO_, False, np.tile([0, 1., 0], (2, 26, 1)))
+    for a in (905, 985, 1065, 1140): p_ = pelle(float(X(a)), .16, .006, v)[0]; tubo("corpo", [p_, pelle(float(X(a)), .24, .006, v)[0]], .007, (150, 146, 128), 6); scatola("corpo", pelle(float(X(a)), .25, .006, v)[0], (.045, .014, .014), (150, 146, 128))
+# scarichi: bocca ovale tagliata di sbieco verso l'alto e l'esterno, raccordata al cofano; condotto d'acciaio
+for v in (1, -1):
+    w = np.array([1, 1, v]); c0_ = np.array(SC); a = np.array([.27, -.085, -.03]); b = np.array([0, .16, -.115]); b -= a * (a @ b) / (a @ a); a_sc, b_sc = a / (a @ a), b / (b @ b); asse = np.cross(b, a); asse *= np.sign(asse[2]) / np.linalg.norm(asse); th = np.linspace(0, 2 * np.pi, 65)[:, None]; o = lambda s, q, dx=0: (c0_ + asse * s + (dx, 0, 0) + q * (np.cos(th) * a + np.sin(th) * b)) * w
+    # raccordo: parte tangente alla pelle (altezza interpolata lungo l'asse del condotto) e sale al labbro
+    m_ = (np.linalg.norm(G[:, :NV // 2 + 1] - c0_, axis=-1) < .95) & (GN[:, :NV // 2 + 1] @ asse > .05); q_ = G[:, :NV // 2 + 1][m_][::3] - c0_; alt_ = LinearNDInterpolator(np.c_[q_ @ a_sc, q_ @ b_sc], q_ @ asse); t_ = np.linspace(0, 1, 22)[:, None]; rr_ = 1.85 - .83 * t_ ** .8; cu, su_ = np.cos(th.T), np.sin(th.T); h_ = alt_(rr_ * cu, rr_ * su_); assert np.isfinite(h_).all(); k_ = t_ ** 3 * (10 - 15 * t_ + 6 * t_ ** 2); h_ = (h_ + .003) * (1 - k_) + .05 * k_
+    griglia("corpo", (c0_ + asse * h_[..., None] + a * (rr_ * cu)[..., None] + b * (rr_ * su_)[..., None]) * w, OLIVA, verso=np.array(asse * w)); griglia("corpo", np.array([o(.05, 1.02), o(.062, 1.012), o(.066, 1.0), o(.058, .985)]), (112, 104, 92), verso=np.array(asse * w))
+    G_ = np.array([o(s, q) for s, q in ((.058, .985), (.0, .97), (-.07, .95), (-.15, .92), (-.24, .88), (-.34, .84))]); giu_ = np.clip(-np.sin(th.T) * .8 + .35, 0, 1)[..., None]; tn = np.array([1, .9, .7, .45, .22, .08])[:, None, None]; griglia("corpo", G_, tn * (np.array([50, 44, 38.]) * (1 - giu_) + np.array([128, 82, 44.]) * giu_), verso=(c0_ * w - G_)); disco("corpo", o(-.33, .85), asse * w, (5, 5, 5))
 # deriva, carenatura della scatola di coda, stabilizzatore con alette
 der = []
 for t in np.linspace(0, 1, 22):
@@ -216,22 +246,19 @@ for v in (1, -1):
     # maniglie, sensori sulla trave, luce di posizione
     tubo("corpo", curva([(-2.02, 1.27, sul(-2.02, 1.27, v)), (-2.0, 1.29, sul(-2.0, 1.29, v) + .035 * v), (-1.88, 1.29, sul(-1.88, 1.29, v) + .035 * v), (-1.86, 1.27, sul(-1.86, 1.27, v))], 10), .011, NERO_, 6)
     scatola("corpo", (3.56, 1.40, sul(3.56, 1.40, v) + .05 * v), (.24, .20, .16), (66, 67, 60)); ovoide("corpo", (3.46, 1.40, sul(3.56, 1.40, v) + .13 * v), (.06, .06, .03), NERO_, 10)
-    # tergicristalli lungo il montante
-    for (x0, q0), (x1, q1) in (((-3.05, .10), (-2.72, .07)),): 
-        pp = []
-        for t in np.linspace(0, 1, 8): x = x0 + (x1 - x0) * t; i = int(round((x - XA) / (XB - XA) * (NU - 1))); q = q0 + (q1 - q0) * t; pp.append((x - .015, float(np.interp(q, G[i, :NV // 2 + 1, 2][:120], G[i, :NV // 2 + 1, 1][:120])) + .03, q * v))
-        tubo("corpo", pp, .009, NERO_, 6)
+    # tergicristalli: spazzola accostata al montante, braccio, perno carenato alla base del vetro
+    def su(x, q, d): i = int(round((x - XA) / (XB - XA) * (NU - 1))); r = G[i, :NV // 2 + 1]; m = GN[i, :NV // 2 + 1]; j = np.interp(q, r[:140, 2], np.arange(140)); return np.array([np.interp(j, np.arange(140), r[:140, k_]) + d * np.interp(j, np.arange(140), m[:140, k_]) for k_ in range(3)]) * (1, 1, v)
+    tubo("corpo", [su(x, .065, .022) for x in np.linspace(-2.95, -2.46, 14)], .011, NERO_, 6); tubo("corpo", np.array([su(-3.03, .47, .05), su(-2.98, .42, .075), su(-2.90, .30, .07), su(-2.80, .17, .065), su(-2.71, .075, .06), su(-2.70, .065, .025)]), [.017, .015, .013, .011, .010, .009], NERO_, 8); tubo("corpo", np.array([su(-3.0, .50, .03), su(-2.93, .40, .05), su(-2.76, .15, .045)]), .006, NERO_, 6); scatola("corpo", su(-2.70, .066, .04), (.07, .03, .035), NERO_)
+    p_ = su(-3.07, .49, .0); ovoide("corpo", p_, (.085, .06, .05), (40, 39, 33), 14); ovoide("corpo", (-3.66, .965, sul(-3.62, .965, v) - .01 * v), (.13, .035, .05), (38, 37, 32), 14)
 # torretta sotto il muso, tranciacavi, antenne
 BIANCO = (196, 198, 194)
 def arco(x, giu, r, col_, fuori=.012):
     i = int(round((x - XA) / (XB - XA) * (NU - 1))); q = (G[i] + GN[i] * fuori)[:, :]; q = q[:-1]; su_ = np.nonzero(q[:, 1] > giu)[0]; meta = su_[su_ <= NV // 2]
     for m_ in (1, -1): tubo("corpo", q[meta[::4]] * (1, 1, m_), r, col_, 8)
-for x_, r_ in ((X(1224), .034), (X(1291), .026)): arco(x_, Y(575), r_, OLIVA)
-arco(X(1267), Y(573), .012, FERRO); arco(X(808), Y(598), .012, NERO_, .004)
+arco(X(808), Y(598), .012, NERO_, .004)
 for v in (1, -1):
-    x_, y_ = np.linspace(X(1222), X(1293), 8), float(Y(576)); tubo("corpo", [(x, y_, sul(x, y_, v) + .02 * v) for x in x_], .036, OLIVA, 10)
     tubo("corpo", [(x, float(Y(603)), sul(x, float(Y(603)), v) + .012 * v) for x in np.linspace(X(1000), X(1400), 14)], .016, NERO_, 6)
-    for x, y in ((-1.02, 1.0), (-1.72, .93), (-2.3, .93)): scatola("corpo", (x, y, sul(x, y, v) + .012 * v), (.17, .035, .035), NERO_)
+    for x, y in ((-1.17, 1.0), (-1.72, .93), (-2.3, .93)): scatola("corpo", (x, y, sul(x, y, v) + .012 * v), (.17, .035, .035), NERO_)
     ovoide("corpo", (-1.18, 1.98, sul(-1.18, 1.98, v)), (.045, .045, .03), (150, 150, 142), 12); ovoide("corpo", (-1.18, 1.98, sul(-1.18, 1.98, v) + .016 * v), (.032, .032, .02), NERO_, 10)
     for x in (3.4, 4.05, 4.4, 5.05): scatola("corpo", (x, cima(4.2) + .012, .2 * v), (.12, .02, .05), BIANCO)
     tubo("corpo", [(-3.62, .98, sul(-3.62, .98, v) - .02 * v), (-3.74, 1.0, sul(-3.62, .98, v) + .10 * v), (-3.9, 1.0, sul(-3.62, .98, v) + .10 * v)], .011, FERRO, 8)
@@ -289,10 +316,10 @@ def cielo(punti, nor):
         a = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); a /= np.linalg.norm(a); b = np.cross(d, a); ij = lambda p: ((p @ a + 10) / .045).astype(int) * 450 + ((p @ b + 10) / .045).astype(int)
         z = np.full(450 * 450, -99.); np.maximum.at(z, ij(C_), C_ @ d); q = punti + nor * .05; w = np.maximum(0, nor @ d); num += w * (z[ij(q)] < q @ d + .06); den += w
     return num / den
-ombra = lambda ao: .30 + .70 * np.clip(ao, 0, 1) ** 1.3
+ombra = lambda ao: .42 + .58 * np.clip(ao, 0, 1) ** 1.3
 l = pezzi["corpo"]; om = np.split(ombra(cielo(np.vstack([q[0] for q in l]), np.vstack([q[1] for q in l]))), np.cumsum([len(q[0]) for q in l])[:-1]); pezzi["corpo"] = [(p, n, cl_ * o_[:, None], i) for (p, n, cl_, i), o_ in zip(l, om)]  # un solo passaggio per tutti i pezzi
 sg, sn = G[::4, ::4], GN[::4, ::4]; ao = gaussian_filter(cielo(sg.reshape(-1, 3), sn.reshape(-1, 3)).reshape(sg.shape[:2]), 1.1); ao = ombra(map_coordinates(ao, [iu / 4, iv / 4], order=1, mode="nearest"))
-col = col * (ao * (1 - vet) + vet)[..., None] * (1 + .05 * cv2.resize(rng.normal(size=(6, 22)).astype("f4"), (TW, TH), interpolation=cv2.INTER_CUBIC) * (1 - vet))[..., None]
+col = col * (ao * (1 - vet) + vet)[..., None]
 Image.fromarray(col.clip(0, 255).astype("u1")).save(QUI / "pelle.jpg", quality=86, subsampling=0)
 
 # ---------- scrittura ----------
@@ -304,7 +331,7 @@ def gruppo(k, p, n, e, idx):
 for k, l in pezzi.items():
     base = np.cumsum([0] + [len(a[0]) for a in l]); gruppo(k, np.vstack([a[0] for a in l]), np.vstack([a[1] for a in l]), np.vstack([a[2] for a in l]).round().clip(0, 255).astype("u1"), np.vstack([a[3] + b for a, b in zip(l, base)]))
 iu = np.unique(np.round(np.r_[np.linspace(0, 40, 21), np.linspace(40, 330, 100), np.linspace(330, NU - 1, 110)]).astype(int)); iv = np.arange(0, NV + 1, 4); p, n = G[np.ix_(iu, iv)].reshape(-1, 3), GN[np.ix_(iu, iv)].reshape(-1, 3); n[:len(iv)] = (-1, 0, 0); n[-len(iv):] = (1, 0, 0)
-uv = np.stack(np.meshgrid(iu / (NU - 1), iv / NV, indexing="ij"), -1).reshape(-1, 2); nc = len(iv); q = (np.arange(len(iu) - 1)[:, None] * nc + np.arange(nc - 1)).reshape(-1, 1); idx = np.hstack([q, q + 1, q + nc, q + 1, q + nc + 1, q + nc]).reshape(-1, 3)
+uv = np.stack(np.meshgrid(iu / (NU - 1), iv / NV, indexing="ij"), -1).reshape(-1, 2); nc = len(iv); q = (np.arange(len(iu) - 1)[:, None] * nc + np.arange(nc - 1)).reshape(-1, 1); idx = np.hstack([q, q + 1, q + nc, q + 1, q + nc + 1, q + nc]).reshape(-1, 3); d_ = p * (1, 1, 0) + (0, 0, 1) * abs(p) - c0_; dentro = (np.hypot(d_ @ a_sc, d_ @ b_sc) < 1.5) & (d_ @ asse > -.6); idx = idx[~dentro[idx].any(1)]
 f = np.cross(p[idx[:, 1]] - p[idx[:, 0]], p[idx[:, 2]] - p[idx[:, 0]]); idx[(f * n[idx].sum(1)).sum(1) < 0] = idx[(f * n[idx].sum(1)).sum(1) < 0][:, ::-1]
 gruppo("pelle", p, n, np.round(uv * 65535).astype("<u2"), idx)
 h = json.dumps(testa).encode(); h += b" " * (-len(h) % 4); (QUI / "uh169d.bin").write_bytes(gzip.compress(struct.pack("<I", len(h)) + h + b"".join(dati), 9, mtime=0)); print({f: (QUI / f).stat().st_size // 1024 for f in ("uh169d.bin", "pelle.jpg", "maschera.png")}, "kB")
