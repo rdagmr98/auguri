@@ -78,7 +78,7 @@ const HX = 33, HZ = -36
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
   // neve e roccia per pixel: pendenza dettagliata dalla trama, luccichio vicino, chiarore caldo di hangar e lampade
-  const monti = tex('monti.jpg?v=7'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
+  const monti = tex('monti.jpg?v=8'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
     s.vertexShader = 'varying vec3 wp,wn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;wn=normal;')
     s.fragmentShader = 'varying vec3 wp,wn;uniform sampler2D rum,mon;uniform vec3 hg;float roccia,omb;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       float dist=length(cameraPosition-wp),lont=smoothstep(200.,430.,length(wp.xz));vec4 r1=texture2D(rum,wp.xz*.0045),r2=texture2D(rum,wp.xz*.019),r3=texture2D(rum,wp.xz*.09),r4=texture2D(rum,wp.xz*.42),rv=texture2D(rum,vec2(wp.x+wp.z,wp.y*1.7)*.012);
@@ -158,8 +158,8 @@ const NP = 620, polvere = punti(NP, puntiMat(NEBBIA)), pv = new Float32Array(NP 
 const eli = new THREE.Group(), nr = new THREE.Group(), tr = new THREE.Group(), PR = [7.49, 3.44, 0]; eli.rotation.order = 'YZX'; tr.position.set(...PR); eli.add(nr, tr); sc.add(eli)
 const coni = { value: -1 }
 const CHIARO = new THREE.Color(1.5, 1.53, 1.3) // di notte la livrea vera sparirebbe contro il bosco
-const cabina = { value: 0 }, maschera = tex('maschera.png?v=7') // R rilievo, G vetro, B luce di cabina
-const pelleM = M(CHIARO, .43, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=7', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); pelleM.onBeforeCompile = s => { s.uniforms.cab = cabina
+const cabina = { value: 0 }, maschera = tex('maschera.png?v=8') // R rilievo, G vetro, B luce di cabina
+const pelleM = M(CHIARO, .43, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=8', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); pelleM.onBeforeCompile = s => { s.uniforms.cab = cabina
   s.vertexShader = 'varying vec3 vL,vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;vO=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;')
   s.fragmentShader = `uniform float cab;varying vec3 vL,vO;
 // dietro i vetri c'è davvero la cabina: raggio contro sagome semplici (equipaggio, sedili, cruscotto) e contro le pareti
@@ -178,7 +178,7 @@ vec3 interno(vec3 o,vec3 d){vec3 A=vec3(-3.05,.68,-1.),B=vec3(1.35,2.15,1.);o=cl
 ` + s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2,.07,mk.g);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mk.g>.02){vec3 dI=normalize(vL-vO);totalEmissiveRadiance+=interno(vL,dI)*mk.g*.7;}') }
 const pezziM = M(CHIARO, .43, { envMapIntensity: 1.25, side: 2, vertexColors: true, metalness: .05 }), paleM = M(CHIARO, .45, { envMapIntensity: 1.1, side: 2, vertexColors: true, metalness: .1 }), codaM = pezziM.clone()
 paleM.onBeforeCompile = s => { s.uniforms.coni = coni; s.vertexShader = 'uniform float coni;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat rr=length(transformed.xz);transformed.y+=coni*rr*rr*.011;') }
-async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=7')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
+async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=8')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
   const a = (k, T) => new T(dati, h[k][0], h[k][1])
   const mesh = (k, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a(k + 'P', Int16Array), v => v * 10 / 32767), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(a(k + 'N', Int8Array), v => v / 127), 3)); g.setIndex(new THREE.BufferAttribute(a(k + 'I', Uint16Array).slice(), 1))
     if (k == 'pelle') g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(a('pelleE', Uint16Array), v => v / 65535), 2)); else g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(a(k + 'E', Uint8Array), v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }), 3))
@@ -196,7 +196,7 @@ fascio.position.copy(faro.position); fascio.quaternion.setFromUnitVectors(V(0, -
 
 // ---------- «2027» da scrivere in volo ----------
 const ZS = -30
-const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=7')
+const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=8')
 const oro = { s: { value: -1 }, t: { value: 0 }, acc: { value: 0 }, lam: { value: new THREE.Color(0) } }; let lettere = []
 let via = [], LUNGO = 0, scritta, TP = [], centro = V(0, 50, ZS), larga = false, SW = 0, SH = 0, buon
 function componi() { larga = innerWidth / innerHeight > .95; const h = larga ? 23 : 24.5, gap = larga ? 1.2 : .6, base = larga ? 27 : 23, riga = h + (larga ? 4.5 : 2.5), q = h * 512 / 400, l = k => CIFRE[k].l * h, righe = larga ? ['2027'] : ['20', '27'], amp = t => [...t].reduce((a, k) => a + l(k), 0) + gap * (t.length - 1); SW = Math.max(...righe.map(amp)); SH = larga ? h : h + riga; via = []; LUNGO = 0; const inizi = []
