@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><!-- sorgente di busta.jpg (anteprima WhatsApp, che ritaglia il quadrato centrale): immagini.py la fotografa -->
+<style>@font-face{font-family:GV;src:url(../GreatVibes.ttf)}body{margin:0;background:#060b1c}svg{display:block}text{font-family:GV}</style>
+<svg width="1200" height="630" viewBox="0 0 1200 630"><defs>
+<radialGradient id="n" cx=".5" cy=".5" r=".65"><stop offset="0" stop-color="#2b4384"/><stop offset=".5" stop-color="#101d47"/><stop offset="1" stop-color="#050918"/></radialGradient>
+<linearGradient id="c" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e6d6b8"/></linearGradient>
+<linearGradient id="l" x2="0" y2="1"><stop offset="0" stop-color="#f3e7cf"/><stop offset="1" stop-color="#fffbf2"/></linearGradient>
+<linearGradient id="o" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#cf9a35"/><stop offset=".6" stop-color="#ffe9a6"/><stop offset="1" stop-color="#a8701c"/></linearGradient>
+<radialGradient id="s" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ee4a45"/><stop offset=".5" stop-color="#b3151c"/><stop offset="1" stop-color="#5f060c"/></radialGradient>
+<radialGradient id="g"><stop offset="0" stop-color="#ffd98a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<filter id="b" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dy="16" stdDeviation="18" flood-color="#000" flood-opacity=".6"/></filter>
+<filter id="f" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dy="6" stdDeviation="6" flood-color="#3a2408" flood-opacity=".5"/></filter></defs>
+<rect width="1200" height="630" fill="url(#n)"/><g id="neve" fill="#fff"/><ellipse cx="600" cy="325" rx="480" ry="330" fill="url(#g)"/>
+<g transform="rotate(-4 600 315)"><g filter="url(#b)"><rect x="335" y="140" width="530" height="360" rx="14" fill="url(#c)"/></g>
+<path d="M341 494 L545 318 M859 494 L655 318" stroke="#bfa673" stroke-width="3"/><rect x="345" y="150" width="510" height="340" rx="8" fill="none" stroke="url(#o)" stroke-width="5"/>
+<path d="M337 148 Q337 140 349 140 H851 Q863 140 863 148 L622 344 Q600 360 578 344Z" fill="url(#l)" stroke="url(#o)" stroke-width="5" filter="url(#f)"/>
+<text x="600" y="232" text-anchor="middle" font-size="92" fill="#8a5a12">Per te</text>
+<g filter="url(#f)"><path id="cera" fill="url(#s)"/></g><circle cx="600" cy="345" r="50" fill="none" stroke="#6d0a10" stroke-width="4"/><circle cx="600" cy="347" r="50" fill="none" stroke="#ff8a80" stroke-opacity=".5" stroke-width="2"/>
+<text x="596" y="372" text-anchor="middle" font-size="78" fill="#ffd9a0">G</text></g></svg>
+<script>let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;R();R()
+neve.innerHTML=Array.from({length:150},()=>`<circle cx="${R()*1200}" cy="${R()*630}" r="${1+R()**3*6}" opacity="${.25+R()*.6}"/>`).join('')
+cera.setAttribute('d','M'+Array.from({length:120},(_,i)=>{const a=i*Math.PI/60,q=70+4*Math.sin(a*5+1)+3*Math.sin(a*8);return(600+q*Math.cos(a)).toFixed(1)+' '+(345+q*Math.sin(a)).toFixed(1)}).join('L')+'Z')</script>
