@@ -1,5 +1,5 @@
-"""Quadro finale senza toccare nulla, su vari telefoni: «Buon» e 2027 tutti dentro lo schermo e non coperti dall'elicottero o dal testo, anche dopo «ricomincia»."""
-import functools, http.server, threading
+"""Uso: prova_quadro.py ["#Nome"]. Quadro finale senza toccare nulla, su vari telefoni: «Buon» e 2027 tutti dentro lo schermo e non coperti dall'elicottero o dal testo, anche dopo «ricomincia»."""
+import functools, http.server, sys, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 QUI = Path(__file__).parent
@@ -10,7 +10,7 @@ guai = []
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge", args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
     for n, (w, h) in enumerate(((412, 904), (344, 882), (390, 664), (360, 640), (412, 780), (690, 829), (844, 390), (1200, 630))):
-        pg = b.new_page(viewport={"width": w, "height": h}); pg.goto(f"http://127.0.0.1:{srv.server_port}/2027/"); pg.wait_for_function("!!window.prova")
+        pg = b.new_page(viewport={"width": w, "height": h}); pg.goto(f"http://127.0.0.1:{srv.server_port}/2027/{sys.argv[1] if sys.argv[1:] else str()}"); pg.wait_for_function("!!window.prova")
         for giro in ("prima", "ricomincia"):
             pg.evaluate("g=>{g=='prima'?prova.parti():prova.daCapo();document.getAnimations().forEach(a=>{try{a.finish()}catch{}})}", giro); peggio = {}
             for i in range(9):  # da 31 a 62 secondi, senza tocchi

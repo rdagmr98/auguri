@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Invia gli auguri</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:24px 16px;background:#050914;color:#eaf1ff;font:17px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:24px;margin:0 0 6px}p{margin:0 0 18px;color:#b9c8ea}
+button,input,li a{font:inherit;min-height:48px;border-radius:12px}
+button,li a{border:0;padding:0 18px;font-weight:700;color:#241402;background:#ffd98a;cursor:pointer}
+input{border:1px solid #a9c4ff66;background:#0a1328;color:inherit;padding:0 12px;min-width:0;flex:1}
+form{display:flex;gap:8px;margin:0 0 18px}#rubrica{width:100%;margin-bottom:18px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:8px;margin-bottom:10px}li a{display:grid;place-items:center;text-decoration:none}li a.fatto{background:#5d6c8f;color:#fff}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Invia gli auguri</h1>
+<p>Ogni persona riceve il link con il suo nome. I contatti restano su questo telefono.</p>
+<button id="rubrica" hidden>Scegli dalla rubrica</button>
+<form><input id="nome" aria-label="Nome" placeholder="Nome" maxlength="24" autocomplete="off" required><button>Aggiungi</button></form>
+<ul id="lista"></ul>
+<script>
+const $ = i => document.getElementById(i), base = new URL('../?perte', location.href.split('#')[0]).href
+// numero per wa.me: solo cifre, con prefisso; senza prefisso si assume Italia
+const numero = t => { t = (t || '').replace(/[^\d+]/g, ''); return t.startsWith('+') ? t.slice(1) : t.startsWith('00') ? t.slice(2) : t && '39' + t }
+const link = (nome, tel) => { nome = nome.trim(); return `https://wa.me/${numero(tel)}?text=` + encodeURIComponent(`${nome ? nome + ', c' : 'C'}’è una sorpresa per te: ${base}${nome ? '#' + encodeURIComponent(nome) : ''}`) }
+function riga(nome, tel) {
+  const li = document.createElement('li'), i = document.createElement('input'), a = document.createElement('a')
+  i.value = nome; i.maxLength = 24; i.setAttribute('aria-label', 'Nome che comparirà negli auguri'); a.textContent = 'WhatsApp'; a.target = '_blank'; a.rel = 'noopener'
+  const agg = () => a.href = link(i.value, tel); i.oninput = agg; agg(); a.onclick = () => { a.className = 'fatto'; a.textContent = 'Aperto' }
+  li.append(i, a); $('lista').append(li)
+}
+document.forms[0].onsubmit = e => { e.preventDefault(); riga($('nome').value); $('nome').value = '' }
+if (navigator.contacts?.select) { $('rubrica').hidden = false; $('rubrica').onclick = async () => { try { for (const c of await navigator.contacts.select(['name', 'tel'], { multiple: true })) riga((c.name?.[0] || '').trim().split(/\s+/)[0], c.tel?.[0]) } catch {} } }
+console.assert(numero('333 123') == '39333123' && numero('+41 79') == '4179' && numero('0039 333') == '39333' && numero() == '')
+</script>
+</body>
+</html>

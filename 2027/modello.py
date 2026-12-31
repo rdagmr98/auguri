@@ -70,7 +70,6 @@ SOPRA = [(692, 584), (740, 560), (796, 541), (801, 572), (793, 589), (740, 592)]
 MENTO = [(492, 832), (516, 803), (560, 778), (598, 771), (613, 790), (594, 846), (520, 846)]
 PORTA1 = [(676, 744), (728, 613), (790, 622), (779, 744)]; BASSO = [(650, 795), (661, 770), (724, 767), (714, 797)]
 CABINA = [(866, 742), (877, 624), (1100, 624), (1092, 739)]; DIETRO = [(1166, 701), (1172, 626), (1243, 626), (1238, 691)]
-NERO = [(395, 640), (392, 731), (440, 727), (500, 733), (560, 752), (610, 772), (652, 768), (672, 735), (720, 612), (700, 560), (536, 480)]
 PRESA = [(1228, 476), (1287, 476), (1284, 573), (1226, 571)]
 lati = {}
 fnt = lambda h, f="bahnschrift.ttf", v="Bold Condensed": (lambda t: (t.set_variation_by_name(v), t)[1])(ImageFont.truetype(rf"C:\Windows\Fonts\{f}", int(h * S * 1.39)))
@@ -104,8 +103,8 @@ for v in (1, -1):
     for i in range(2): q = poli([(858 + i * 15, 556), (866 + i * 15, 522), (872 + i * 15, 522), (864 + i * 15, 556)], .016); tinta(q, (26, 27, 30)); ril -= q * .4
     q = poli([(1283, 640), (1291, 640), (1289, 728), (1281, 728)], .02); tinta(q, (14, 14, 14)); ril -= q * .4; tinta(poli([(1272, 728), (1291, 728), (1291, 734), (1272, 734)], .01), (176, 176, 166)); q = poli([(1338, 770), (1343, 758), (1350, 758), (1355, 770)], .02); tinta(q, (14, 14, 14)); ril -= q * .4
     yy, xx = np.mgrid[0:H, 0:W]; rr = np.hypot(xx - px(X(1278)), yy - py(Y(648))) / S; anel = lambda a, b: np.clip((rr - a) * S, 0, 1) * np.clip((b - rr) * S, 0, 1); tinta(anel(-1, .085), (60, 62, 66)); tinta(anel(-1, .075), (190, 190, 182)); tinta(anel(-1, .045), (178, 34, 34))
-    # antiriflesso e contorni neri
-    tinta(poli(NERO, .06), (41, 41, 35)); tinta(gaussian_filter(np.clip((X(560) - (np.mgrid[0:H, 0:W][1] / S - 4.35)) * 40, 0, 1).astype(np.float32), 5), (41, 41, 35)); tinta(poli(MENTO, .06, .045), (40, 41, 37))
+    # contorni neri dei vetri; il muso è dello stesso oliva della fusoliera (foto e utente): niente antiriflesso
+    tinta(poli(MENTO, .06, .045), (40, 41, 37))
     tinta(poli(SOPRA, .05, .028), (22, 23, 25))
     vetr = [(PARA, .05), (SOPRA, .06), (MENTO, .07), (PORTA1, .08), (BASSO, .05), (CABINA, .09), (DIETRO, .08)]
     for p_, r in vetr:

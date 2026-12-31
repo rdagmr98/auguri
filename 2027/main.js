@@ -159,7 +159,7 @@ const eli = new THREE.Group(), nr = new THREE.Group(), tr = new THREE.Group(), P
 const coni = { value: -1 }
 const CHIARO = new THREE.Color(1.5, 1.53, 1.3) // di notte la livrea vera sparirebbe contro il bosco
 const maschera = tex('maschera.png?v=10') // R rilievo, G vetro (B non usato)
-const pelleM = M(CHIARO, .37, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=10', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); // vetri fumé opachi: dentro non si vede nulla, riflettono solo cielo e luci
+const pelleM = M(CHIARO, .37, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=11', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); // vetri fumé opachi: dentro non si vede nulla, riflettono solo cielo e luci
 pelleM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2,.1,mk.g);metalnessFactor=mix(metalnessFactor,.85,mk.g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.06,.072),mk.g);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90=mix(material.specularF90,.08,mk.g);') }
 const pezziM = M(CHIARO, .43, { envMapIntensity: 1.25, side: 2, vertexColors: true, metalness: .05 }), paleM = M(CHIARO, .45, { envMapIntensity: 1.1, side: 2, vertexColors: true, metalness: .1 }), codaM = pezziM.clone()
 paleM.onBeforeCompile = s => { s.uniforms.coni = coni; s.vertexShader = 'uniform float coni;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat rr=length(transformed.xz);transformed.y+=coni*rr*rr*.011;') }
