@@ -157,7 +157,7 @@ const NP = 620, polvere = punti(NP, puntiMat(NEBBIA)), pv = new Float32Array(NP 
 // ---------- elicottero ----------
 const eli = new THREE.Group(), nr = new THREE.Group(), tr = new THREE.Group(), PR = [7.49, 3.44, 0]; eli.rotation.order = 'YZX'; tr.position.set(...PR); eli.add(nr, tr); sc.add(eli)
 const coni = { value: -1 }
-const CHIARO = new THREE.Color(1.5, 1.53, 1.3) // di notte la livrea vera sparirebbe contro il bosco
+const CHIARO = new THREE.Color(1.15, 1.17, 1) // di notte la livrea vera sparirebbe contro il bosco
 const maschera = tex('maschera.png?v=10') // R rilievo, G vetro (B non usato)
 const pelleM = M(CHIARO, .37, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=11', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); // vetri fumé opachi: dentro non si vede nulla, riflettono solo cielo e luci
 pelleM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2,.1,mk.g);metalnessFactor=mix(metalnessFactor,.85,mk.g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.06,.072),mk.g);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90=mix(material.specularF90,.08,mk.g);') }
@@ -299,7 +299,8 @@ function passo(dt) {
   buon.material.opacity = es((t - TF - .4) / 1.6)
   flare(dt); razzi(dt); fuochi.avanza(dt); scie.avanza(dt); lampoK *= Math.exp(-dt * 3.2); lampo.intensity = lampoK * 1.6; cielo.intensity = .6 + lampoK * .35
   // camera: piazzola -> scritta -> giro intorno all'elicottero
-  if (!dita.size) { uy += vy * dt; vy *= Math.exp(-dt * 2.2); if (inerte > 5) { uy -= Math.round(uy / TAU) * TAU; const f = 1 - Math.exp(-dt * .8); uy -= uy * f; up -= up * f; zoom += (1 - zoom) * f } }
+  // durante il volo e all'arrivo la vista torna piano di fronte appena si lascia lo schermo; in attesa e dopo la fine resta dove la si mette
+  if (!dita.size) { uy += vy * dt; vy *= Math.exp(-dt * 2.2); if (t >= 0 && t < TH + 3.5) { if (t < 13 || t > TH) uy -= Math.round(uy / TAU) * TAU; const f = 1 - Math.exp(-dt * 1.4 * es((inerte - .8) / 1.5) * es(t / 1.5)); uy -= uy * f; up -= up * f; zoom += (1 - zoom) * f } }
   // in attesa la camera dondola da sola, molto finché nessuno ha trascinato: si deve vedere che è 3D
   dondolo += ((t < 0 && !calmo ? Math.sin(tot * .6) * (cls.contains('girato') ? .12 : .42) : 0) - dondolo) * (1 - Math.exp(-dt * 2))
   const a = cam.aspect, dA = Math.max(11.6 / (2 * K * a), 9.4 / (2 * K)) * zoom, cA = V(.2, 2.05 + Math.max(0, pos.y - .4) * .82, 0), spinta = calmo ? 0 : es(t / 12), yA = .28 - .62 * spinta + dondolo + uy, pA = mix(.085, -.02, es((t - 5) / 6)) + up
@@ -314,7 +315,7 @@ Promise.all([carica(), document.fonts.load('300px "Great Vibes"', 'Buon').catch(
   // riquadri sullo schermo (0-1) di «Buon», cifre ed elicottero col disco del rotore: li controlla prova_quadro.py
   const riquadro = l => { const r = [9, 9, -9, -9]; for (const p of l) { p.project(cam); const x = (p.x + 1) / 2, y = (1 - p.y) / 2; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y) } return r }, angoli = (a, b, z) => [V(a[0], a[1], z), V(b[0], a[1], z), V(a[0], b[1], z), V(b[0], b[1], z)]
   const riquadri = () => { cam.updateMatrixWorld(); buon.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(buon), g = eli.children.find(m => m.material == pelleM).geometry.attributes.position, e = []; for (let i = 0; i < g.count; i += 37) e.push(eli.localToWorld(V(g.getX(i), g.getY(i), g.getZ(i)))); for (let a = 0; a < TAU; a += .2) e.push(eli.localToWorld(V(Math.cos(a) * 6.05, 3.6, Math.sin(a) * 6.05))); return { buon: riquadro(angoli([b.min.x, b.min.y], [b.max.x, b.max.y], ZS)), cifre: riquadro(angoli([-SW / 2, centro.y - SH / 2], [SW / 2, centro.y + SH / 2], ZS)), eli: riquadro(e) } }
-  window.prova = { riquadri, tr, nr, passo, parti, tocca, misura, daCapo, info: ren.info, gira: (y, p, z) => { uy = y; up = p; zoom = z; inerte = 0 }, stato: () => ({ tau, giri, pr, flares: flares.length, salve: salve.length, larga, pos: eli.position.toArray() }) }
+  window.prova = { riquadri, vista: () => [uy, up, zoom], tr, nr, passo, parti, tocca, misura, daCapo, info: ren.info, gira: (y, p, z) => { uy = y; up = p; zoom = z; inerte = 0 }, stato: () => ({ tau, giri, pr, flares: flares.length, salve: salve.length, larga, pos: eli.position.toArray() }) }
   if (navigator.webdriver) return
   let u = performance.now(), somma = 0, n = 0
   requestAnimationFrame(function giro(t) { requestAnimationFrame(giro); const d = t - u; u = t; if (daMisurare) { daMisurare = false; misura() } passo(cl(d / 1000, .001, .1))
