@@ -39,7 +39,16 @@ button:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}button svg{dis
 #audio,#rivedi{bottom:calc(env(safe-area-inset-bottom) + 16px);padding:0}#audio{right:14px}#rivedi{left:14px}
 .pronto.attesa #avvia,.fine #flare,.fine #rivedi,.volo #audio{opacity:1;visibility:visible}
 #audio .x{display:none}#audio.muto .x{display:inline}#audio.muto .o{display:none}
-@media (min-aspect-ratio:95/100){body::after{inset:45% 50% 0 0;background:radial-gradient(farthest-side at 0 100%,#050914e6,#05091400)}#orologio{left:4vw;right:auto;text-align:left;top:9svh}#conto{left:auto;right:7vw;top:16svh;font-size:34svh}#auguri{left:4vw;right:auto;width:29vw;bottom:9svh;text-align:left}#flare{left:auto;right:76px;translate:0}#rivedi{left:auto;right:226px}#avvia{bottom:9svh}}
+/* invito a girare la scena: in attesa con la scritta, a fine volo solo la mano; sparisce al primo trascinamento */
+#gira{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 11svh + 74px);text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s;font-size:15px;line-height:1.35;color:#eaf1ff;text-shadow:0 1px 8px #000,0 0 20px #000}
+#gira svg{display:block;margin:0 auto 2px;overflow:visible;filter:drop-shadow(0 1px 5px #000c)}#gira g{animation:gira 3.2s ease-in-out infinite}
+@keyframes gira{0%,100%{transform:translateX(-24px) rotate(-9deg)}50%{transform:translateX(24px) rotate(9deg)}}
+#gira .m{display:none}@media (hover:hover) and (pointer:fine){#gira .m{display:inline}#gira .d{display:none}}
+.pronto.attesa:not(.girato) #gira{opacity:1;visibility:visible}
+.fine:not(.girato) #gira{left:auto;right:2px;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:scale(.68);transform-origin:100% 50%;visibility:visible;animation:invito 8s 1.6s both}.fine #gira span{display:none}
+@keyframes invito{0%,100%{opacity:0}10%,88%{opacity:1}}
+@media (prefers-reduced-motion:reduce){#gira g{animation:none}}
+@media (min-aspect-ratio:95/100){#gira{bottom:calc(9svh + 70px)}.fine:not(.girato) #gira{right:24px;bottom:92px;transform:none}body::after{inset:45% 50% 0 0;background:radial-gradient(farthest-side at 0 100%,#050914e6,#05091400)}#orologio{left:4vw;right:auto;text-align:left;top:9svh}#conto{left:auto;right:7vw;top:16svh;font-size:34svh}#auguri{left:4vw;right:auto;width:29vw;bottom:9svh;text-align:left}#flare{left:auto;right:76px;translate:0}#rivedi{left:auto;right:226px}#avvia{bottom:9svh}}
 </style>
 </head>
 <body class="attesa">
@@ -47,6 +56,7 @@ button:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}button svg{dis
 <div id="orologio"><div id="data">31.12.2026</div><div id="ora">23:59</div></div>
 <div id="conto" aria-hidden="true"></div>
 <div id="auguri"><p>Cieli sereni e atterraggi morbidi, tutto l’anno.</p><strong>Gianmarco</strong></div>
+<div id="gira"><svg width="92" height="50" viewBox="0 0 92 50" fill="none" stroke="#ffe3a0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 20C28 6 64 6 78 20M14 20l1-9M14 20l9-1M78 20l-1-9M78 20l-9-1"/><g style="transform-origin:46px 50px"><path fill="#0a1328" stroke="#fff" stroke-width="2" d="M42 37V20a3.6 3.6 0 0 1 7.2 0v10l8.300 1.900a5 5 0 0 1 3.900 5.600L60 48H45l-8.400-9.300a3.200 3.200 0 0 1 4.600-4.400z"/></g></svg><span class="d">Trascina per girargli intorno,<br>pizzica per avvicinarti</span><span class="m">Trascina per girargli intorno,<br>rotella per avvicinarti</span></div>
 <button id="avvia">Avvia i motori</button>
 <button id="flare">Flare</button>
 <button id="rivedi" aria-label="Rivedi dall’inizio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v5h5"/><path d="M4.6 10A8 8 0 1 1 4 13"/></svg></button>
@@ -54,7 +64,7 @@ button:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}button svg{dis
 <script>addEventListener("error",()=>document.body.classList.contains("pronto")||document.body.classList.add("ko"))</script>
 <script>
 // indirizzo nuovo ogni minuto: dopo un aggiornamento nessuno resta con la versione vecchia in cache
-{const ko=()=>document.body.classList.add("ko");fetch("monti.bin?v=9").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{window.monti=b;const s=document.createElement("script");s.src="app.js?"+Math.floor(Date.now()/6e4);s.onerror=ko;document.body.append(s)}).catch(ko)}
+{const ko=()=>document.body.classList.add("ko");fetch("monti.bin?v=10").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{window.monti=b;const s=document.createElement("script");s.src="app.js?"+Math.floor(Date.now()/6e4);s.onerror=ko;document.body.append(s)}).catch(ko)}
 </script>
 </body>
 </html>

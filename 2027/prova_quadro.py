@@ -12,7 +12,7 @@ with sync_playwright() as p:
     for n, (w, h) in enumerate(((412, 904), (344, 882), (390, 664), (360, 640), (412, 780), (690, 829), (844, 390), (1200, 630))):
         pg = b.new_page(viewport={"width": w, "height": h}); pg.goto(f"http://127.0.0.1:{srv.server_port}/2027/"); pg.wait_for_function("!!window.prova")
         for giro in ("prima", "ricomincia"):
-            pg.evaluate("g=>{g=='prima'?prova.parti():prova.daCapo();document.getAnimations().forEach(a=>a.finish())}", giro); peggio = {}
+            pg.evaluate("g=>{g=='prima'?prova.parti():prova.daCapo();document.getAnimations().forEach(a=>{try{a.finish()}catch{}})}", giro); peggio = {}
             for i in range(9):  # da 31 a 62 secondi, senza tocchi
                 pg.evaluate("s=>{for(let i=0;i<s*12;i++)prova.passo(1/12)}", 31 if i == 0 else 4)
                 for k, r in pg.evaluate("prova.riquadri()").items(): q = peggio.setdefault(k, r); peggio[k] = [min(q[0], r[0]), min(q[1], r[1]), max(q[2], r[2]), max(q[3], r[3])]

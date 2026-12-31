@@ -78,7 +78,7 @@ const HX = 33, HZ = -36
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, a + 1, b, a + 1, b + 1, b) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals()
   // neve e roccia per pixel: pendenza dettagliata dalla trama, luccichio vicino, chiarore caldo di hangar e lampade
-  const monti = tex('monti.jpg?v=9'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
+  const monti = tex('monti.jpg?v=10'), mt = M('#ffffff', .82, { envMapIntensity: .3 }); mt.onBeforeCompile = s => { s.uniforms.rum = { value: rumore }; s.uniforms.mon = { value: monti }; s.uniforms.hg = { value: new THREE.Vector3(HX, alt(HX, HZ), HZ) }
     s.vertexShader = 'varying vec3 wp,wn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp=position;wn=normal;')
     s.fragmentShader = 'varying vec3 wp,wn;uniform sampler2D rum,mon;uniform vec3 hg;float roccia,omb;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       float dist=length(cameraPosition-wp),lont=smoothstep(200.,430.,length(wp.xz));vec4 r1=texture2D(rum,wp.xz*.0045),r2=texture2D(rum,wp.xz*.019),r3=texture2D(rum,wp.xz*.09),r4=texture2D(rum,wp.xz*.42),rv=texture2D(rum,vec2(wp.x+wp.z,wp.y*1.7)*.012);
@@ -158,12 +158,12 @@ const NP = 620, polvere = punti(NP, puntiMat(NEBBIA)), pv = new Float32Array(NP 
 const eli = new THREE.Group(), nr = new THREE.Group(), tr = new THREE.Group(), PR = [7.49, 3.44, 0]; eli.rotation.order = 'YZX'; tr.position.set(...PR); eli.add(nr, tr); sc.add(eli)
 const coni = { value: -1 }
 const CHIARO = new THREE.Color(1.5, 1.53, 1.3) // di notte la livrea vera sparirebbe contro il bosco
-const maschera = tex('maschera.png?v=9') // R rilievo, G vetro (B non usato)
-const pelleM = M(CHIARO, .43, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=9', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); // vetri fumé opachi: dentro non si vede nulla, riflettono solo cielo e luci
+const maschera = tex('maschera.png?v=10') // R rilievo, G vetro (B non usato)
+const pelleM = M(CHIARO, .37, { envMapIntensity: 1.25, map: tex('pelle.jpg?v=10', true), bumpMap: maschera, bumpScale: 1.6, metalness: 0 }); // vetri fumé opachi: dentro non si vede nulla, riflettono solo cielo e luci
 pelleM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nvec3 mk=texture2D(bumpMap,vBumpMapUv).rgb;roughnessFactor=mix(roughnessFactor+(mk.r-.6)*-.2,.1,mk.g);metalnessFactor=mix(metalnessFactor,.85,mk.g);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.06,.072),mk.g);').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90=mix(material.specularF90,.08,mk.g);') }
 const pezziM = M(CHIARO, .43, { envMapIntensity: 1.25, side: 2, vertexColors: true, metalness: .05 }), paleM = M(CHIARO, .45, { envMapIntensity: 1.1, side: 2, vertexColors: true, metalness: .1 }), codaM = pezziM.clone()
 paleM.onBeforeCompile = s => { s.uniforms.coni = coni; s.vertexShader = 'uniform float coni;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat rr=length(transformed.xz);transformed.y+=coni*rr*rr*.011;') }
-async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=9')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
+async function carica() { const u = gunzipSync(new Uint8Array(await (await fetch('uh169d.bin?v=10')).arrayBuffer())), n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), dati = u.slice(4 + n).buffer
   const a = (k, T) => new T(dati, h[k][0], h[k][1])
   const mesh = (k, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a(k + 'P', Int16Array), v => v * 10 / 32767), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(a(k + 'N', Int8Array), v => v / 127), 3)); g.setIndex(new THREE.BufferAttribute(a(k + 'I', Uint16Array).slice(), 1))
     if (k == 'pelle') g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(a('pelleE', Uint16Array), v => v / 65535), 2)); else g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(a(k + 'E', Uint8Array), v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }), 3))
@@ -181,7 +181,7 @@ fascio.position.copy(faro.position); fascio.quaternion.setFromUnitVectors(V(0, -
 
 // ---------- «2027» da scrivere in volo ----------
 const ZS = -30
-const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=9')
+const ord = { 2: 0, 0: 1, 7: 2 }, atlante = tex('cifre.png?v=10')
 const oro = { s: { value: -1 }, t: { value: 0 }, acc: { value: 0 }, lam: { value: new THREE.Color(0) } }; let lettere = []
 let via = [], LUNGO = 0, scritta, TP = [], centro = V(0, 50, ZS), larga = false, SW = 0, SH = 0, buon
 function componi() { larga = innerWidth / innerHeight > .95; const h = larga ? 23 : 24.5, gap = larga ? 1.2 : .6, base = larga ? 27 : 23, riga = h + (larga ? 4.5 : 2.5), q = h * 512 / 400, l = k => CIFRE[k].l * h, righe = larga ? ['2027'] : ['20', '27'], amp = t => [...t].reduce((a, k) => a + l(k), 0) + gap * (t.length - 1); SW = Math.max(...righe.map(amp)); SH = larga ? h : h + riga; via = []; LUNGO = 0; const inizi = []
@@ -206,7 +206,7 @@ function scriviBuon() { buon = new THREE.Mesh(new THREE.PlaneGeometry(24, 12), n
 
 // ---------- regia ----------
 const T0 = 12, TS = 14.8, TF = 25.3, TH = 29.6 // mezzanotte, inizio e fine della scritta, elicottero di nuovo davanti
-let tau = -1, tot = 0, giri = 0, uy = 0, up = 0, zoom = 1, vy = 0, inerte = 9, conto = 99, lampoK = 0, prossimo = 1e9, spento = 0
+let tau = -1, tot = 0, giri = 0, uy = 0, up = 0, dondolo = 0, zoom = 1, vy = 0, inerte = 9, conto = 99, lampoK = 0, prossimo = 1e9, spento = 0
 const casa = V(0, 0, 0), sosta = V(0, 10.5, 0), fine = V(0, 0, 0), camC = V(0, 0, 0), miraC = V(0, 0, 0), pos = V(0, 0, 0), vel = V(0, 0, 0), prec = V(0, 0, 0); let DF = 40, PF = 0, su = 0, hea = 1, hv = 0, bec = 0, rol = 0
 const hermite = (a, va, b, vb, T, t) => { const u = cl(t / T), u2 = u * u, u3 = u2 * u; return a.clone().multiplyScalar(2 * u3 - 3 * u2 + 1).addScaledVector(va, T * (u3 - 2 * u2 + u)).addScaledVector(b, 3 * u2 - 2 * u3).addScaledVector(vb, T * (u3 - u2)) }
 const ZERO = V(0, 0, 0), passoVia = t => LUNGO * cl((t - TS) / (TF - TS))
@@ -243,16 +243,17 @@ $('audio').onclick = () => { muto = !muto; if (vol) vol.gain.value = muto ? 0 : 
 function parti() { if (tau >= 0) return; tau = 0; if (ctx) { ctx.resume() } else suona(); cls.remove('attesa'); cls.add('volo') }
 function daCapo() { tau = -1; giri = 0; conto = 99; prossimo = 1e9; hea = 1; bec = rol = hv = 0; uy = up = vy = 0; zoom = 1; prec.set(0, 0, 0); vel.set(0, 0, 0); salve.length = flares.length = 0; try { musica.s?.stop() } catch { } musica.s = null; cls.remove('volo', 'anno', 'scrive', 'fine'); cls.add('attesa'); $('conto').textContent = ''; $('data').textContent = '31.12.2026'; $('ora').textContent = '23:59'; parti() }
 $('avvia').onclick = parti; $('rivedi').onclick = daCapo; $('flare').onclick = () => lancia()
+const girato = () => cls.add('girato') // ha capito che la scena si gira: via l'invito
 const dita = new Map(), rag = new THREE.Raycaster(), el = $('c'), bersaglio = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); bersaglio.position.set(1, 2, 0); eli.add(bersaglio); let pinza = 0
 function tocca(x, y) { if (tau < 0) return parti(); if (tau < T0) return; rag.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); if (tau > TH && rag.intersectObject(bersaglio).length) return lancia(); const d = rag.ray.direction, p = cam.position.clone().addScaledVector(d, 185); p.y = Math.max(p.y, 26); razzo(p.x, p.y, p.z) }
 el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); dita.set(e.pointerId, { x: e.clientX, y: e.clientY, s: 0 }); vy = 0; pinza = 0 })
-el.addEventListener('pointermove', e => { const d = dita.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.s += Math.abs(dx) + Math.abs(dy); if (d.s < 10) return; inerte = 0
+el.addEventListener('pointermove', e => { const d = dita.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.s += Math.abs(dx) + Math.abs(dy); if (d.s < 10) return; inerte = 0; girato()
   if (dita.size == 2) { const [a, b] = [...dita.values()], n = Math.hypot(a.x - b.x, a.y - b.y); if (pinza) zoom = cl(zoom * pinza / n, .5, 1.5); pinza = n; return }
   uy -= dx * .0065; vy = -dx * .0065 * 60; up = cl(up + dy * .004, -.25, .9) })
 const lascia = e => { const d = dita.get(e.pointerId); dita.delete(e.pointerId); if (d && d.s < 10 && e.type == 'pointerup') tocca(e.clientX, e.clientY) }
 el.addEventListener('pointerup', lascia); el.addEventListener('pointercancel', lascia)
-el.addEventListener('wheel', e => { e.preventDefault(); inerte = 0; zoom = cl(zoom * (1 + e.deltaY * .001), .5, 1.5) }, { passive: false })
-addEventListener('keydown', e => { if (e.target.tagName == 'BUTTON') return; if (e.key == 'Enter' || e.key == ' ') tau < 0 ? parti() : tau > T0 && lancia(); if (e.key == 'ArrowLeft') vy = -1.5; if (e.key == 'ArrowRight') vy = 1.5; inerte = 0 })
+el.addEventListener('wheel', e => { e.preventDefault(); inerte = 0; girato(); zoom = cl(zoom * (1 + e.deltaY * .001), .5, 1.5) }, { passive: false })
+addEventListener('keydown', e => { if (e.target.tagName == 'BUTTON') return; if (e.key == 'Enter' || e.key == ' ') tau < 0 ? parti() : tau > T0 && lancia(); if (e.key == 'ArrowLeft') vy = -1.5; if (e.key == 'ArrowRight') vy = 1.5; if (e.key.startsWith('Arrow')) girato(); inerte = 0 })
 
 // ---------- resa ----------
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: iOS ? 0 : 4 }), comp = new EffectComposer(ren, rt), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .6, .95); comp.addPass(new RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new OutputPass())
@@ -299,7 +300,9 @@ function passo(dt) {
   flare(dt); razzi(dt); fuochi.avanza(dt); scie.avanza(dt); lampoK *= Math.exp(-dt * 3.2); lampo.intensity = lampoK * 1.6; cielo.intensity = .6 + lampoK * .35
   // camera: piazzola -> scritta -> giro intorno all'elicottero
   if (!dita.size) { uy += vy * dt; vy *= Math.exp(-dt * 2.2); if (inerte > 5) { uy -= Math.round(uy / TAU) * TAU; const f = 1 - Math.exp(-dt * .8); uy -= uy * f; up -= up * f; zoom += (1 - zoom) * f } }
-  const a = cam.aspect, dA = Math.max(11.6 / (2 * K * a), 9.4 / (2 * K)) * zoom, cA = V(.2, 2.05 + Math.max(0, pos.y - .4) * .82, 0), spinta = calmo ? 0 : es(t / 12), yA = .28 - .62 * spinta + (t < 0 && !calmo ? Math.sin(tot * .22) * .12 : 0) + uy, pA = mix(.085, -.02, es((t - 5) / 6)) + up
+  // in attesa la camera dondola da sola, molto finché nessuno ha trascinato: si deve vedere che è 3D
+  dondolo += ((t < 0 && !calmo ? Math.sin(tot * .6) * (cls.contains('girato') ? .12 : .42) : 0) - dondolo) * (1 - Math.exp(-dt * 2))
+  const a = cam.aspect, dA = Math.max(11.6 / (2 * K * a), 9.4 / (2 * K)) * zoom, cA = V(.2, 2.05 + Math.max(0, pos.y - .4) * .82, 0), spinta = calmo ? 0 : es(t / 12), yA = .28 - .62 * spinta + dondolo + uy, pA = mix(.085, -.02, es((t - 5) / 6)) + up
   const P = sfera(cA, dA * mix(1, 1.25, es((t - 6) / 6)), yA, pA), L = cA.clone(); if (!larga) L.y -= .3
   if (t > 13) { const k = es((t - 13) / 3.4), w = es((t - TF - .4) / (TH - TF)); const c1 = sfera(miraC, camC.distanceTo(miraC) * zoom, uy * .6 + (calmo ? 0 : Math.sin((t - 13) * .3) * .05 * (1 - w)), Math.asin((camC.y - miraC.y) / camC.distanceTo(miraC)) + up * .5), c2 = sfera(fine, DF * zoom, uy + (calmo ? 0 : Math.sin(t * .24) * .035 * w), PF + up), l2 = fine.clone(); l2.y += su * zoom; P.lerp(c1.lerp(c2, w), k); L.lerp(miraC.clone().lerp(l2, w), k) }
   P.y = Math.max(P.y, alt(P.x, P.z) + 1.1); cam.position.copy(P); cam.lookAt(L); if (vicino > .4 && !calmo) cam.rotation.z += Math.sin(tot * 41) * .0012 * vicino
